@@ -4,7 +4,13 @@ Status: **v0.1 approved 2026-12-03 with 9 changes (Decisions.md) — building M1
 Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PASS + green checks → commit.
 
 ## Doing
-- M1 Engine core
+- [x] M1 contracts (models, Rule, CallSite, Scanner): manager, committed
+- [ ] T1.1 + T1.2 rule loader + walker: built; reviewer FAIL (2 MAJOR: duplicate YAML keys accepted, bad ignore file crashes) → fixes pending security audit
+- [ ] T1.3 Python resolver: built (29 tests); in review
+- [ ] T1.4 JS/TS resolver: built (70 tests, incl. global WebCrypto, .js subpaths, destructuring); in review
+- [ ] T1.5 matcher + prefilter + parallelism + accepted risk/baseline: engineer
+- [x] T2.1 / T2.2 research briefs → verified, docs/research/2026-12-pqc-library-brief.md
+- Note T1.2: `.quantum-scan-ignore` is applied as accepted risk in T1.5 (ADR 0004), not as a walker skip
 
 ## Done
 - [x] P0.1 Repo skeleton, Apache-2.0 LICENSE, .gitignore, README stub, pyproject

@@ -36,6 +36,15 @@ Argument constraint semantics (`ArgConstraint`):
 - List values match if ANY element satisfies the constraint.
 - Missing argument: no match, unless `if_missing: match`.
 - `Unknown` values never satisfy a value constraint (prefer a false negative to noise).
+- A `CallRef` value (a resolved constant/attribute/call such as `ALGORITHMS.RS256` or
+  `ec.SECP256R1`) is compared by its LAST name segment for equals/one_of/regex
+  ("RS256", "SECP256R1"); `call:` compares its full canonical name.
+
+Call patterns:
+- `call` is an exact canonical name, or a glob where `*` matches any characters
+  (including dots and `()`), e.g. `cryptography.x509.CertificateBuilder()*.sign` matches
+  `cryptography.x509.CertificateBuilder().subject_name().issuer_name().sign`. The first
+  segment must be literal (it is the prefilter token).
 """
 
 from __future__ import annotations
