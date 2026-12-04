@@ -5,10 +5,10 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 
 ## Doing
 - [x] M1 contracts (models, Rule, CallSite, Scanner): manager, committed
-- [ ] T1.1 + T1.2 rule loader + walker: built; reviewer FAIL (2 MAJOR: duplicate YAML keys accepted, bad ignore file crashes) → fixes pending security audit
-- [ ] T1.3 Python resolver: built (29 tests); in review
-- [ ] T1.4 JS/TS resolver: built (70 tests, incl. global WebCrypto, .js subpaths, destructuring); in review
-- [ ] T1.5 matcher + prefilter + parallelism + accepted risk/baseline: engineer
+- [x] T1.1 + T1.2 rule loader + walker: reviewer PASS, security fixes verified (FIFO/symlink/alias-bomb), committed
+- [x] T1.3 Python resolver: reviewer PASS after 2 rounds (per-scope bindings, compat imports), committed
+- [ ] T1.4 JS/TS resolver: fixes done (CallRef naming, .default interop, tsc/esbuild output, const objects); in re-review
+- [ ] T1.5 matcher + prefilter + parallelism + accepted risk/baseline: built (55 tests); in review + security audit (known HIGH: swap temp reader to walker.read_source)
 - [x] T2.1 / T2.2 research briefs → verified, docs/research/2026-12-pqc-library-brief.md
 - Note T1.2: `.quantum-scan-ignore` is applied as accepted risk in T1.5 (ADR 0004), not as a walker skip
 
