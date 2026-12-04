@@ -12,6 +12,19 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 - [x] T2.1 / T2.2 research briefs → verified, docs/research/2026-12-pqc-library-brief.md
 - Note T1.2: `.quantum-scan-ignore` is applied as accepted risk in T1.5 (ADR 0004), not as a walker skip
 
+## Next (CEO call 2026-12-03): thin vertical slice, after T1.4 + T1.5 PASS
+- [ ] S1 3 real rules: py RSA keygen (cryptography), PyJWT RS*/ES*/PS*, node:crypto generateKeyPair rsa
+- [ ] S2 minimal `quantum-scan` CLI (T1.6 core): scan . by default, exit 0, terminal summary
+- [ ] S3 basic report.html (escaped, offline) + output-dir .gitignore
+- [ ] S4 examples/vulnerable-app (true positives + look-alikes); show terminal + report to CEO
+Then M2–M5 as planned.
+
+## Follow-ups (logged, not blocking: no crash, hang or secret leak)
+- JS: block scoping treated as function scope; `.then` callback params unbound; global `crypto` disabled file-wide by any binding
+- Python: tuple-unpacking aliasing (`a, b = x, y`), `y = x` aliasing of imports
+- Matcher: CallRef `endswith` match for arg `call:` could match a look-alike local module path
+- Resolver perf on pathological minified files (~1 s for a 500 KB single line)
+
 ## Done
 - [x] P0.1 Repo skeleton, Apache-2.0 LICENSE, .gitignore, README stub, pyproject
 - [x] P0.2 CLAUDE.md (mission, principles, standards, team, ASK ME)
