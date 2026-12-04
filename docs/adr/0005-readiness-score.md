@@ -1,0 +1,36 @@
+# ADR 0005: Readiness score formula (v1)
+
+- Status: Proposed
+- Date: 2026-12-03
+
+## Context
+A CTO and a compliance manager need one number they can understand and track. It must be
+explainable in one sentence, stable across runs, and not punish a clean repo for its size.
+
+## Options
+1. % of crypto call-sites that are PQC-safe: needs PQC detection we don't have yet.
+2. Linear 100 − Σ penalties, floored at 0: one big repo hits 0 fast; no differentiation.
+3. **Exponential decay over weighted findings**: always 0–100, diminishing penalty.
+4. Mosca-based risk: needs data shelf-life input; planned for v0.3.
+
+## Decision
+Option 3. `score = round(100 × e^(−P / 50))`, where
+`P = Σ weight(severity) × factor(confidence)` over findings (suppressed ones excluded).
+
+| Severity | Weight |  | Confidence | Factor |
+|---|---|---|---|---|
+| critical | 25 | | high | 1.0 |
+| high | 10 | | medium | 0.7 |
+| medium | 4 | | low | 0.4 |
+| low | 1 | | | |
+| info | 0 | | | |
+
+Examples: one high = 82; five highs = 37; one critical = 61. Bands: A ≥ 90, B ≥ 75,
+C ≥ 50, D ≥ 25, F < 25. No findings = 100. Outputs carry `score_version: 1`.
+Plain-English: "100 means we found no quantum-vulnerable crypto; each finding lowers the
+score, serious ones more."
+
+## Consequences
+- + Simple, monotonic, explainable; same result every run.
+- − Not normalised by repo size (intentional: risk is absolute, not a ratio).
+- − Will be superseded by a Mosca-aware v2 (new ADR) in v0.3; versioned to avoid confusion.

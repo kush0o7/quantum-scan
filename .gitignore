@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# quantum-scan output when run on this repo
+quantum-scan-report/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Never commit secrets
+.env
+*.env
+.claude/settings.local.json
