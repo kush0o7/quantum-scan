@@ -1,6 +1,6 @@
 # Architecture
 
-Status: v0.1 design (pre-implementation). Decisions behind it are in `docs/adr/`.
+Status: v0.1 design, approved 2026-12-03; M1 in progress. Decisions behind it are in `docs/adr/`.
 
 ## One-screen view
 
@@ -29,7 +29,7 @@ quantum-scan scan [path]
    └─ match        rule `match` (canonical call + argument constraints) -> Finding
         │
         ▼
-  scoring.py       readiness score 0–100 (ADR 0005), counts, prioritised migration plan
+  scoring.py       readiness score 0–100, unique (rule, file) pairs (ADR 0005), counts, prioritised migration plan
         │
         ▼
   reporters/       terminal (rich) · report.html · report.md · cbom.json · results.sarif
@@ -77,8 +77,12 @@ Python file. A perf test generates a 10k-file fixture; target < 10 s.
 - YAML via `safe_load` only. HTML via Jinja2 with autoescape + strict CSP, no external
   resources. Symlinks are not followed; per-file size cap; parse errors are skipped and
   counted, never fatal.
-- Suppression: inline `quantum-scan: ignore[<rule-id>]` comment, or `.quantum-scan-ignore`
-  (gitignore syntax). Both optional.
+- Accepted risk: inline `quantum-scan: ignore[<rule-id>]`, `.quantum-scan-ignore`
+  (gitignore syntax), or `--baseline <file>` (made with `--write-baseline`, matched on
+  fingerprint). Such findings stay in every report under "Accepted risk" but don't count
+  toward the score or `--fail-on`. All optional.
+- Exit code 0 by default; `--fail-on` is opt-in (ADR 0004). The output dir gets a
+  `.gitignore` containing `*`.
 
 ## Extending
 

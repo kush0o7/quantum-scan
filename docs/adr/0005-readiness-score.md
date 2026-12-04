@@ -1,6 +1,6 @@
 # ADR 0005: Readiness score formula (v1)
 
-- Status: Proposed
+- Status: Accepted (2026-12-03)
 - Date: 2026-12-03
 
 ## Context
@@ -15,7 +15,15 @@ explainable in one sentence, stable across runs, and not punish a clean repo for
 
 ## Decision
 Option 3. `score = round(100 × e^(−P / 50))`, where
-`P = Σ weight(severity) × factor(confidence)` over findings (suppressed ones excluded).
+`P = Σ weight(severity) × factor(confidence)` over **unique (rule id, file) pairs** among
+active findings (accepted-risk findings excluded). If a pair has several locations, it
+counts once, at its highest severity × confidence.
+
+Why unique pairs (amended 2026-12-03): one helper called 50 times in one file is one
+migration task, not 50. Counting every location would let call-site density, not risk,
+drive the grade, and would punish good code (one central wrapper used everywhere). The
+same rule in a different file is counted again: that is a separate place to migrate.
+Every location is still listed in the reports.
 
 | Severity | Weight |  | Confidence | Factor |
 |---|---|---|---|---|

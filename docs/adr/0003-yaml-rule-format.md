@@ -1,6 +1,6 @@
 # ADR 0003: YAML rule format
 
-- Status: Proposed
+- Status: Accepted (2026-12-03)
 - Date: 2026-12-03
 
 ## Context

@@ -8,6 +8,9 @@ hybrid where appropriate), and produces an audit-ready report.
 - **The main session is the manager.** Plan, delegate to the subagents in `.claude/agents/`,
   integrate, and decide. Wear three hats: CEO (positioning, users, scope), CTO
   (architecture, bets, quality bar, risk), Principal Engineer (design, code, correctness).
+- Invoking the team: if `.claude/agents/*` aren't registered as agent types (session
+  started outside this folder), spawn a `general-purpose` agent with `model: sonnet` whose
+  prompt is "Act as the agent defined in .claude/agents/<role>.md (read it first)" + task.
 - Workflow per task: `researcher` brief (if domain knowledge needed) → `engineer` →
   `reviewer` (+ `security-auditor` for engine/IO/report changes) → loop until PASS → commit.
 - End of every milestone: `ux-tester` pass; fix all FAIL issues; 3–5 line
@@ -65,13 +68,24 @@ Semgrep for patterns). Win on ease, speed, accuracy, openness. Open core later; 
 ## Engineering standards (Principal Engineer)
 - Python 3.11+, typer, rich, pyproject (hatchling), pytest, ruff (lint+format), mypy
   strict on `src/quantum_scan`. Small functions, type hints, clear names.
+- Benchmark honesty: the reviewer writes adversarial cases WITHOUT reading the rule
+  implementation; M5 adds real-world precision on 5 OSS repos (50 hand-labelled findings),
+  reported separately from the benchmark.
 - Every rule: ≥1 true positive, ≥1 look-alike false positive, ≥1 edge case (aliases,
   re-exports, comments, strings, dynamic imports) — enforced by a meta-test.
 - `benchmarks/` labelled cases + script printing per-rule and overall P/R; CI fails below
   targets. Perf test on a generated 10k-file fixture.
 - Skip node_modules/.venv/.git/dist/build and binaries; parallel parsing.
-- CLI: `scan [path] [--format html,md,cbom,sarif|all] [--fail-on high] [--out dir]`.
-  Exit codes: 0 clean, 1 findings at/above `--fail-on`, 2 tool error.
+- CLI: `scan [path] [--format html,md,cbom,sarif|all] [--fail-on SEV] [--out dir]
+  [--baseline FILE] [--write-baseline FILE]`.
+  Exit codes: **0 by default, even with findings** (a local scan reports, it doesn't fail);
+  1 only when `--fail-on` is given and an active finding is at/above it; 2 tool error;
+  130 Ctrl+C. The Action written by `init` passes `--fail-on high`.
+- Suppressed (inline / `.quantum-scan-ignore`) and baselined findings are "accepted risk":
+  shown in reports, excluded from score and `--fail-on`. The output dir gets a
+  `.gitignore` containing `*`.
+- Severity policy, hybrid-PQC exclusion and JWT advice: docs/adr/0007. Score counts each
+  unique (rule, file) pair once: docs/adr/0005.
 - SemVer, CHANGELOG.md, Apache-2.0, SECURITY.md, CONTRIBUTING.md ("add a rule in 5 min").
 - Free CI: `.github/workflows/ci.yml` (lint, types, tests, benchmark). Create it; don't push.
 

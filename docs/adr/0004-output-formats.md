@@ -1,6 +1,6 @@
 # ADR 0004: Output formats
 
-- Status: Proposed
+- Status: Accepted (2026-12-03)
 - Date: 2026-12-03
 
 ## Context
@@ -20,7 +20,20 @@ Custom JSON only · HTML only · **open standards + human reports**.
 | SARIF | `results.sarif` | SARIF 2.1.0 | GitHub code scanning | `--format sarif` |
 
 `--format all` writes everything. Default output dir: `./quantum-scan-report/`
-(`--out` to change). CBOM and SARIF are validated against vendored official JSON schemas
+(`--out` to change). The tool writes a `.gitignore` containing `*` inside the output dir
+so reports are never committed by accident.
+
+**Exit codes** (amended 2026-12-03): default is **0** even with findings: a local scan
+reports, it doesn't "fail". `--fail-on <severity>` is opt-in → exit 1 when an *active*
+finding is at/above it. 2 = tool error, 130 = Ctrl+C. The workflow written by `init`
+passes `--fail-on high`.
+
+**Accepted risk** (amended 2026-12-03): findings suppressed inline
+(`quantum-scan: ignore[rule-id]`), by `.quantum-scan-ignore`, or present in a baseline
+(`--baseline <file>`; created with `--write-baseline <file>`) never trigger `--fail-on`,
+and are excluded from the score, but still appear in every report under "Accepted risk"
+with the reason (inline / ignore file / baseline). Baselines match on `Finding.fingerprint`
+(stable across line shifts), so CI fails only on NEW findings. CBOM and SARIF are validated against vendored official JSON schemas
 in tests (offline). HTML uses Jinja2 with autoescape; all CSS/JS inline.
 
 ## Consequences

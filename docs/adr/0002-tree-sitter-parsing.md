@@ -1,6 +1,6 @@
 # ADR 0002: Parse source code with tree-sitter (prebuilt wheels)
 
-- Status: Proposed
+- Status: Accepted (2026-12-03)
 - Date: 2026-12-03
 
 ## Context
