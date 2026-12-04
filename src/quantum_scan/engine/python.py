@@ -44,6 +44,7 @@ _MAX_NAME = 512  # longer canonical names are treated as unresolvable
 _MAX_TEXT = 4096  # CallSite.text cap (keeps deeply nested calls linear)
 _MAX_UNKNOWN_TEXT = 200
 _MAX_ARG_DEPTH = 12
+_MAX_ARG_NODES = 1000  # budget per argument value, after constant substitution
 _BUILTIN_SENTINEL = "builtins.__import__"
 _IMPORT_MODULE = "importlib.import_module"
 _BUILTIN_NAMES = frozenset(dir(builtins))
@@ -160,6 +161,14 @@ def _is_literal(value: ArgValue, depth: int = 0) -> bool:
     return value is None or isinstance(value, str | int | float | bool)
 
 
+def _count_nodes(value: ArgValue) -> int:
+    if isinstance(value, list):
+        return 1 + sum(_count_nodes(v) for v in value)
+    if isinstance(value, dict):
+        return 1 + sum(_count_nodes(v) for v in value.values())
+    return 1
+
+
 def _ref(names: Names | None) -> CallRef | None:
     """CallRef for the first usable name; a trailing `()` (variable bound to a call) is dropped."""
     for name in names or ():
@@ -183,6 +192,8 @@ class _Resolver:
         self.mutated: set[str] = set()
         self.global_decls: dict[int, set[str]] = {}
         self.consts: dict[str, ArgValue] = {}
+        self.const_sizes: dict[str, int] = {}
+        self._budget = _MAX_ARG_NODES
         self.memo: dict[int, Names | None] = {}
 
     # ------------------------------------------------------------------ driver
@@ -479,6 +490,7 @@ class _Resolver:
                 if isinstance(value, list | dict) and name in self.mutated:
                     continue
                 self.consts[name] = value
+                self.const_sizes[name] = _count_nodes(value)
                 progressed = True
             if not progressed:
                 break
@@ -583,7 +595,9 @@ class _Resolver:
         ]
         if not positional:
             return None
+        saved = self._budget
         first = self._arg(positional[0], scope, 0)
+        self._budget = saved
         if not isinstance(first, str) or not first or first.startswith("."):
             return None
         if callee == _IMPORT_MODULE:
@@ -641,6 +655,17 @@ class _Resolver:
 
     # ---------------------------------------------------------------- arguments
     def _arg(self, node: Node, scope: _Scope, depth: int) -> ArgValue:
+        """Convert an argument expression; values over the node budget become Unknown."""
+        if depth > 0:
+            return self._arg_value(node, scope, depth)
+        self._budget = _MAX_ARG_NODES
+        value = self._arg_value(node, scope, 0)
+        return Unknown(self._short(node)) if self._budget < 0 else value
+
+    def _arg_value(self, node: Node, scope: _Scope, depth: int) -> ArgValue:
+        self._budget -= 1
+        if self._budget < 0:
+            return Unknown("")
         while node.type == "parenthesized_expression" and len(node.named_children) == 1:
             node = node.named_children[0]
         if depth > _MAX_ARG_DEPTH:
@@ -659,9 +684,13 @@ class _Resolver:
         if t == "unary_operator":
             return self._negative(node)
         if t == "list" or t == "tuple":
-            return [
-                self._arg(c, scope, depth + 1) for c in node.named_children if c.type != "comment"
-            ]
+            items: list[ArgValue] = []
+            for c in node.named_children:
+                if c.type != "comment":
+                    items.append(self._arg(c, scope, depth + 1))
+                if self._budget < 0:
+                    break
+            return items
         if t == "dictionary":
             return self._dict(node, scope, depth)
         if t == "identifier":
@@ -669,6 +698,9 @@ class _Resolver:
             if name in self.consts:
                 found = self._find(name, scope)
                 if found is not None and found[0] == 0:
+                    self._budget -= self.const_sizes[name]
+                    if self._budget < 0:
+                        return Unknown("")  # checked before copying: no blow-up
                     return copy.deepcopy(self.consts[name])
         if t in ("identifier", "attribute", "call"):
             names = self._callee_names(node, scope) if t == "call" else self._resolve(node, scope)
@@ -730,6 +762,8 @@ class _Resolver:
             if not isinstance(key_value, str):
                 return Unknown(self._short(node))
             result[key_value] = self._arg(val, scope, depth + 1)
+            if self._budget < 0:
+                break
         return result
 
     # ------------------------------------------------------------------ helpers

@@ -7,7 +7,7 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 - [x] M1 contracts (models, Rule, CallSite, Scanner): manager, committed
 - [x] T1.1 + T1.2 rule loader + walker: reviewer PASS, security fixes verified (FIFO/symlink/alias-bomb), committed
 - [x] T1.3 Python resolver: reviewer PASS after 2 rounds (per-scope bindings, compat imports), committed
-- [ ] T1.4 JS/TS resolver: fixes done (CallRef naming, .default interop, tsc/esbuild output, const objects); in re-review
+- [x] T1.4 JS/TS resolver: reviewer PASS after 3 rounds (CallRef naming, .default interop, tsc/esbuild output, const budget), committed
 - [ ] T1.5 matcher + prefilter + parallelism + accepted risk/baseline: built (55 tests); in review + security audit (known HIGH: swap temp reader to walker.read_source)
 - [x] T2.1 / T2.2 research briefs → verified, docs/research/2026-12-pqc-library-brief.md
 - Note T1.2: `.quantum-scan-ignore` is applied as accepted risk in T1.5 (ADR 0004), not as a walker skip
@@ -23,7 +23,8 @@ Then M2–M5 as planned.
 - JS: block scoping treated as function scope; `.then` callback params unbound; global `crypto` disabled file-wide by any binding
 - Python: tuple-unpacking aliasing (`a, b = x, y`), `y = x` aliasing of imports
 - Matcher: CallRef `endswith` match for arg `call:` could match a look-alike local module path
-- Resolver perf on pathological minified files (~1 s for a 500 KB single line)
+- Resolver perf on pathological minified files (~1 s for a 500 KB single line): consider skipping *.min.js / very long lines
+- JS/Python: passing a const to an unknown mutating function (`tweak(O)`) still substitutes the literal (static-analysis limit; document)
 
 ## Done
 - [x] P0.1 Repo skeleton, Apache-2.0 LICENSE, .gitignore, README stub, pyproject

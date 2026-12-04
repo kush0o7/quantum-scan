@@ -525,3 +525,19 @@ def test_match_captures_shadow() -> None:
 def test_mutated_alias_disqualifies_source() -> None:
     src = "import jwt\nL = [1]\nL2 = L\nL2.append(1)\njwt.decode(t, k, algorithms=L)\n"
     assert run(src)[0].kwargs == {"algorithms": Unknown("L")}
+
+
+def test_constant_fan_out_is_bounded() -> None:
+    lines = ["import jwt", "A0 = [1]"]
+    lines += [f"A{i} = [{', '.join([f'A{i - 1}'] * 8)}]" for i in range(1, 10)]
+    lines += ["jwt.decode(t, k, algorithms=A9)", "jwt.decode(t, k, algorithms=A2)"]
+    start = time.perf_counter()
+    out = run("\n".join(lines) + "\n")
+    assert time.perf_counter() - start < 1.0
+    assert out[0].kwargs == {"algorithms": Unknown("A9")}
+    assert out[1].kwargs["algorithms"] == [[[1]] * 8] * 8  # 73 nodes: well inside budget
+
+
+def test_huge_literal_argument_is_unknown() -> None:
+    src = "import m\nm.f([" + ", ".join(["1"] * 5000) + "])\n"
+    assert isinstance(run(src)[0].args[0], Unknown)
