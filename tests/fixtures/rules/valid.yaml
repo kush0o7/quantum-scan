@@ -1,0 +1,25 @@
+id: py.example.rsa-keygen
+title: RSA key generation (test fixture)
+languages: [python]
+library: example-lib
+severity: high
+confidence: high
+crypto: {algorithm: RSA, primitive: keygen, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - call: example.rsa.generate_private_key
+      args:
+        - {name: key_size, position: 1, regex: "^\\d+$"}
+      capture:
+        key_size: {name: key_size, position: 1}
+    - query: "(call) @match"
+      prefilter: [generate_private_key]
+exclude_if_file_matches:
+  - "(?i)ml[-_]?kem|kyber"
+message: This creates an RSA key that future quantum computers can break.
+why: Data protected by this key can be recorded today and decrypted later.
+fix: |
+  Plan a move to ML-KEM-768. Example: pip install liboqs-python
+references: [https://csrc.nist.gov/pubs/ir/8547/ipd]
+compliance: [NIST-IR-8547, CNSA-2.0]

@@ -40,6 +40,10 @@ Argument constraint semantics (`ArgConstraint`):
   `ec.SECP256R1`) is compared by its LAST name segment for equals/one_of/regex
   ("RS256", "SECP256R1"); `call:` compares its full canonical name.
 
+Trust boundary: rule files are code-equivalent configuration. Packaged rules are reviewed;
+extra rule dirs are trusted like any config the user chooses to run. Regexes are not
+sandboxed (keep them linear: no nested quantifiers such as `(a+)+`).
+
 Call patterns:
 - `call` is an exact canonical name, or a glob where `*` matches any characters
   (including dots and `()`), e.g. `cryptography.x509.CertificateBuilder()*.sign` matches
