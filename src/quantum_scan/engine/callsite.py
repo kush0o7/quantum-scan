@@ -18,6 +18,11 @@ Variables assigned from a call (flow-insensitive, same file):
     `k = rsa.generate_private_key(...); k.sign(...)`
     -> "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key().sign"
 Unresolvable callees (local functions, unknown receivers) are not emitted.
+Alternative imports of one name (`try: from Cryptodome.X import RSA` /
+`except ImportError: from Crypto.X import RSA`) yield ONE CallSite PER canonical name,
+at the same location. Consumers must deduplicate findings per (rule, location).
+`text` may be truncated for very long expressions; don't rely on it beyond snippets and
+fingerprints.
 """
 
 from __future__ import annotations
