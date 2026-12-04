@@ -1,0 +1,111 @@
+"""Rule data model (ADR 0003). Loading/validation lives in `rule_loader.py`.
+
+YAML shape (all keys shown; unknown keys are errors):
+
+    id: py.cryptography.rsa-keygen          # lowercase, dot/dash separated, unique
+    title: RSA key generation
+    languages: [python]                     # python | javascript | typescript | any
+    library: cryptography
+    severity: high                          # ADR 0007
+    confidence: high
+    crypto: {algorithm: RSA, primitive: keygen, usage: unknown}
+    quantum_exposure: harvest-now-decrypt-later   # | future-forgery | exposed-now
+    match:
+      any:                                  # a CallSite matching ANY clause is a finding
+        - call: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+          args:                             # optional; ALL constraints must hold
+            - {name: key_size, position: 1, regex: "^\\d+$"}
+          capture:                          # optional; fills RiskContext fields
+            key_size: {name: key_size, position: 1}
+        - query: "(call) @match"            # raw tree-sitter escape hatch (+ prefilter)
+          prefilter: [some_literal]
+    exclude_if_file_matches:                # optional; ADR 0007 hybrid exclusion
+      - "(?i)ml[-_]?kem|mlkem|kyber"
+    message: ...                            # plain English (required, non-empty)
+    why: ...
+    fix: ...                                # must include a copy-paste snippet/command
+    references: [https://...]
+    compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]
+
+Argument constraint semantics (`ArgConstraint`):
+- The argument is looked up by `name` (Python kwarg) first, then by `position` (0-based).
+- `path` walks into dict values (JS options objects): e.g. position 2, path [algorithm]
+  for `jwt.sign(p, k, {algorithm: 'RS256'})`.
+- Exactly one of `equals`, `one_of`, `regex`, `call` (value is a CallRef whose canonical
+  name equals/endswith this) may be given; none means "argument must be present".
+- List values match if ANY element satisfies the constraint.
+- Missing argument: no match, unless `if_missing: match`.
+- `Unknown` values never satisfy a value constraint (prefer a false negative to noise).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+from quantum_scan.models import Confidence, CryptoInfo, QuantumExposure, Severity
+
+Language = Literal["python", "javascript", "typescript", "any"]
+
+
+@dataclass(frozen=True, slots=True)
+class ArgConstraint:
+    name: str | None = None
+    position: int | None = None
+    path: tuple[str, ...] = ()
+    equals: str | int | bool | None = None
+    one_of: tuple[str | int, ...] = ()
+    regex: str | None = None
+    call: str | None = None
+    if_missing: Literal["match", "no-match"] = "no-match"
+
+
+@dataclass(frozen=True, slots=True)
+class Capture:
+    name: str | None = None
+    position: int | None = None
+    path: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class MatchClause:
+    """Either `call` (canonical-name match) or `query` (raw tree-sitter) is set."""
+
+    call: str | None = None
+    args: tuple[ArgConstraint, ...] = ()
+    capture: dict[str, Capture] = field(default_factory=dict)  # key_size, curve
+    query: str | None = None
+    prefilter: tuple[str, ...] = ()  # required with `query`; auto-derived for `call`
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    id: str
+    title: str
+    languages: tuple[Language, ...]
+    library: str
+    severity: Severity
+    confidence: Confidence
+    crypto: CryptoInfo
+    quantum_exposure: QuantumExposure
+    match: tuple[MatchClause, ...]
+    message: str
+    why: str
+    fix: str
+    references: tuple[str, ...]
+    compliance: tuple[str, ...]
+    exclude_if_file_matches: tuple[str, ...] = ()
+    source_file: str = ""  # path of the YAML file, for error messages
+
+    def prefilter_tokens(self) -> frozenset[str]:
+        """Strings at least one of which must appear in a file for this rule to apply.
+
+        For `call` clauses it is the root package (first segment of the canonical name):
+        any import that resolves to it must spell it out in the file.
+        """
+        tokens: set[str] = set()
+        for clause in self.match:
+            if clause.call:
+                tokens.add(clause.call.split(".", 1)[0])
+            tokens.update(clause.prefilter)
+        return frozenset(tokens)
