@@ -29,7 +29,7 @@ DEFAULT_OUT = "quantum-scan-report"
 BIG_REPO_FILES = 500
 EXIT_OK, EXIT_FINDINGS, EXIT_ERROR, EXIT_CANCELLED = 0, 1, 2, 130
 _FORMATS = ("html", "md", "cbom", "sarif")
-_COMMANDS = {"scan", "explain", "init", "fix"}
+_COMMANDS = {"scan", "explain", "init", "fix", "mcp"}
 
 _EPILOG = """\b
 Examples:
@@ -280,6 +280,20 @@ def explain(
         console.print("\n[bold]Read more[/]")
         for ref in rule.references:
             console.print(f"  {escape(ref)}", soft_wrap=True)
+
+
+@app.command(help="Run as an MCP server over stdio, for Claude Code, Cursor and other AI tools.")
+def mcp() -> None:
+    try:
+        from quantum_scan.mcp_server import serve
+    except ModuleNotFoundError as exc:
+        if exc.name is None or not exc.name.startswith("mcp"):
+            raise
+        raise _fail(
+            "The MCP server needs an optional package that is not installed.",
+            'Run: pip install "quantum-scan[mcp]"  (or: pipx install "quantum-scan[mcp]")',
+        ) from exc
+    serve()
 
 
 @app.command(help="Set up a GitHub Action for this repo (coming soon).")

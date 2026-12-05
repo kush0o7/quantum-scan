@@ -34,7 +34,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "jsonschema>=4.22"]
+mcp = ["mcp>=2,<3"]
+dev = ["mcp>=2,<3", "pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "jsonschema>=4.22"]
 
 [project.scripts]
 quantum-scan = "quantum_scan.cli:main"
