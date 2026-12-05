@@ -47,6 +47,61 @@ using post-quantum or hybrid algorithms is not flagged.
 **Not checked in v0.1:** dependencies, TLS settings, config files. The report says so.
 Scores are a prioritisation aid, not a compliance certificate.
 
+## Why this matters now
+
+- **The deadline is set.** NIST's final transition plan, [IR 8547](https://doi.org/10.6028/NIST.IR.8547)
+  (October 2026), deprecates RSA and elliptic-curve cryptography after 2030 and disallows
+  them after 2035.
+- **Data stolen today is at risk.** "Harvest now, decrypt later": encrypted traffic and
+  backups recorded now can be decrypted once a large quantum computer exists. Anything that
+  must stay secret past ~2030 is already exposed.
+- **Customers are asking.** Banks and enterprise buyers now ask vendors for a post-quantum
+  plan, and PCI DSS 4.0 (req. 12.3.3) already expects an inventory of the cipher suites and
+  protocols you use.
+- **Migration takes years, and step one is knowing where your crypto is.** Most teams
+  can't answer that today. quantum-scan answers it in seconds.
+
+Nobody has broken RSA-2048 yet. The point is that the migration has to start before
+anyone does.
+
+## Why not just grep, or ask an AI agent?
+
+| | `grep -r RSA` | Ask an AI agent | General SAST tools | Enterprise PQC tools | **quantum-scan** |
+|---|---|---|---|---|---|
+| Understands code (imports, aliases, arguments) | ❌ text only | ⚠️ sometimes | ✅ | ✅ | ✅ tree-sitter AST |
+| Same answer every run | ✅ | ❌ | ✅ | ✅ | ✅ deterministic |
+| Reads every file in a large repo | ✅ | ❌ context-limited | ✅ | ✅ | ✅ ~1.5 s / 10k files |
+| Post-quantum rules + fixes included | ❌ | ⚠️ may invent versions | ❌ write your own | ✅ | ✅ sourced, test-checked |
+| Code stays on your machine | ✅ | ❌ usually sent to a provider | ✅ | varies | ✅ no network (test-enforced) |
+| Report a bank or auditor can read | ❌ | ❌ | ❌ | ✅ | ✅ HTML + "what to tell your bank" |
+| CI gate + baselines for accepted risk | ❌ | ❌ | ✅ | ✅ | ✅ `--fail-on`, `--baseline` |
+| Cost | free | per-token | free / paid | paid | **free, Apache-2.0** |
+
+**AI agents and quantum-scan work best together.** The agent is good at changing code;
+quantum-scan is the repeatable source of truth it can call through MCP, before and after
+the change.
+
+## How it works
+
+```text
+files ─▶ walker ─▶ prefilter ─▶ tree-sitter parse ─▶ import resolver ─▶ rule matcher ─▶ findings ─▶ score + reports
+         skips      cheap byte     Python, JS/TS;       aliases, from-      YAML rules:      redacted
+         vendor,    search; most   parallel across      imports, require,   call + argument  snippets,
+         binaries,  files stop     CPU cores            destructuring →     constraints      stable
+         symlinks   here                                canonical names                      fingerprints
+```
+
+- **Accurate, not noisy.** `from cryptography.hazmat.primitives.asymmetric import rsa as r;
+  r.generate_private_key(...)` is found; `# rsa.generate_private_key(...)` in a comment is
+  not. `jwt.encode(..., algorithm="RS256")` is flagged; `"HS256"` is not. Files that already
+  use ML-KEM / ML-DSA / hybrid X25519MLKEM768 aren't flagged.
+- **Rules are data.** Each rule is a YAML file (what to match, why it matters, the fix,
+  references). Adding a library means adding a rule, not code.
+- **Safe on untrusted repos.** No network, symlinks not followed, size caps, secrets in
+  code snippets redacted with an allow-list, private keys reported by fingerprint only.
+- **CI-friendly.** Exit 0 by default; `--fail-on high` gates builds; `--baseline` and inline
+  `quantum-scan: ignore[rule-id] reason` record accepted risk without hiding it.
+
 ## Use it from Claude Code (and other AI tools)
 
 quantum-scan ships an [MCP](https://modelcontextprotocol.io) server so an assistant can scan
