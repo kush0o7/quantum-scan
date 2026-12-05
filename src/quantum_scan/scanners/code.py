@@ -246,13 +246,13 @@ def _terminate_pool(executor: ProcessPoolExecutor, spawned: list[BaseProcess]) -
     """Kill every worker (a hung one never exits on its own), then release the executor."""
     # `_processes` is private API, but there is no public way to reach the workers on
     # Python < 3.14 (3.14 adds terminate_workers()).
-    procs = list(getattr(executor, "_processes", {}).values())
+    procs = list((getattr(executor, "_processes", None) or {}).values())
     spawned.extend(p for p in procs if p not in spawned)
     for proc in procs:
         if proc.is_alive():
             proc.terminate()
     executor.shutdown(wait=False, cancel_futures=True)
-    for proc in procs:
+    for proc in spawned:  # includes any worker started while the pool was shutting down
         proc.join(timeout=2)
         if proc.is_alive():
             proc.kill()

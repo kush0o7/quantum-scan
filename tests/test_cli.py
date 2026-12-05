@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -185,6 +186,7 @@ def test_help_mentions_more_options() -> None:
     assert "More options: quantum-scan scan --help" in runner.invoke(app, ["--help"]).output
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids control chars in names")
 def test_hostile_filenames_cannot_touch_the_terminal(cwd: Path) -> None:
     """File names are untrusted: escape codes and rich markup must print as plain text."""
     code = (

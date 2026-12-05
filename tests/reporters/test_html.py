@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import re
+import sys
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from reporter_helpers import make
 
 from quantum_scan.models import ScanResult, ScanStats
@@ -186,6 +188,7 @@ def test_git_commit_read_without_running_git(tmp_path: Path) -> None:
     assert find_git_commit(tmp_path) is None
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX FIFOs and symlinks")
 def test_git_reader_ignores_fifo_and_symlinked_head(tmp_path: Path) -> None:
     import os
 

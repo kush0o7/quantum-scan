@@ -338,6 +338,9 @@ def test_chunk_timeout_marks_files_and_kills_workers(tmp_path: Path, rules: list
     assert scanner.stats.timeouts == 1
     assert scanner.stats.skipped.get("timeout") == 1
     assert scanner.spawned
+    deadline = time.monotonic() + 5
+    while any(p.is_alive() for p in scanner.spawned) and time.monotonic() < deadline:
+        time.sleep(0.05)
     assert not any(p.is_alive() for p in scanner.spawned)
 
 
@@ -354,6 +357,9 @@ def test_interrupt_terminates_workers(tmp_path: Path, rules: list[Rule]) -> None
     with pytest.raises(KeyboardInterrupt):
         scanner.scan(walk(tmp_path).files)
     assert scanner.spawned
+    deadline = time.monotonic() + 5
+    while any(p.is_alive() for p in scanner.spawned) and time.monotonic() < deadline:
+        time.sleep(0.05)
     assert not any(p.is_alive() for p in scanner.spawned)
 
 

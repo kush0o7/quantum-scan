@@ -22,7 +22,7 @@ def make(root: Path, relpath: str, content: bytes | str = "x = 1\n") -> Path:
     path = root / relpath
     path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(content, str):
-        path.write_text(content)
+        path.write_bytes(content.encode())
     else:
         path.write_bytes(content)
     return path
