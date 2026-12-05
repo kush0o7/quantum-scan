@@ -50,6 +50,7 @@ SEED_REPOS = [
     "nextauthjs/next-auth",
 ]
 REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+$")
+KINDS = ("code", "dependency", "config", "certificate", "trust_store", "private_key")
 PRIVATE_KEY_RULE = "any.private-key.committed"
 TRUST_STORE_RULE = "any.certificate.trust-store"
 CLONE_TIMEOUT = 300
@@ -239,8 +240,7 @@ def scan_folder(folder: Path) -> dict[str, Any]:
         "duration_seconds": round(result.stats.duration_seconds, 2),
         "score": value,
         "grade": grade(value),
-        "counts_by_kind": {k: by_kind.get(k, 0) for k in
-                           ("code", "dependency", "config", "certificate", "trust_store", "private_key")},
+        "counts_by_kind": {k: by_kind.get(k, 0) for k in KINDS},
         "counts_by_severity": {
             s: sum(1 for f in counted if f.severity.value == s)
             for s in ("critical", "high", "medium", "low", "info")
