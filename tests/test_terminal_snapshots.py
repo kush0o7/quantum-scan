@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,13 @@ from quantum_scan.models import (
     Severity,
 )
 from quantum_scan.reporters.terminal import render_terminal
+
+
+@pytest.fixture(autouse=True)
+def _pin_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Snapshots must not depend on the OS running the tests."""
+    monkeypatch.setattr(sys, "platform", "darwin")
+
 
 SNAP = Path(__file__).parent / "snapshots"
 
@@ -86,3 +94,17 @@ def test_snapshot_single() -> None:
 @pytest.mark.parametrize("name", ["findings", "clean", "single"])
 def test_snapshots_fit_30_lines(name: str) -> None:
     assert len((SNAP / f"{name}.txt").read_text().splitlines()) <= 30
+
+
+@pytest.mark.parametrize(
+    ("platform", "expected"),
+    [
+        ("darwin", "open r.html"),
+        ("linux", "xdg-open r.html"),
+        ("win32", 'start "" "r.html"'),
+    ],
+)
+def test_open_command_per_os(platform: str, expected: str) -> None:
+    from quantum_scan.reporters.terminal import open_command
+
+    assert open_command("r.html", platform) == expected
