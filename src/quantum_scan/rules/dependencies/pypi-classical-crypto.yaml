@@ -28,9 +28,8 @@ match:
           - "py-ecc"
           - "m2crypto"
 message: >-
-  This project depends on a library that provides RSA or elliptic-curve
-  cryptography. Having it is not a problem by itself: this is an inventory entry,
-  and it does not change your score.
+  This library can use RSA/ECC — check how you use it. Having it is not a
+  problem by itself: this is an inventory entry, and it does not change your score.
 why: >-
   A crypto inventory is step one of a post-quantum migration: you cannot replace
   what you have not found. Where the library is used in your code, quantum-scan

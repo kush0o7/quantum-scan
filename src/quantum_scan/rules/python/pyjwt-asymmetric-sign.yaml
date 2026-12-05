@@ -28,7 +28,7 @@ why: >-
   A quantum computer could work out the private key from the public key and then
   create tokens that look genuine. The risk is forgery, not recorded data, so it
   only matters once such a computer exists. Keys that live for years matter most.
-  NIST plans to deprecate these algorithms after 2030 and disallow them after
+  NIST's transition plan (IR 8547) deprecates these algorithms after 2030 and disallows them after
   2035.
 fix: |
   Make the JWT algorithm configurable now, because PyJWT cannot sign with ML-DSA yet.

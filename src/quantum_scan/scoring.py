@@ -69,6 +69,35 @@ def counts_by_severity(findings: Iterable[Finding]) -> dict[Severity, int]:
     return counts
 
 
+DEPENDENCY_NOTE = "This library can use RSA/ECC \u2014 check how you use it"
+_USED_IN = " \u00b7 used in code: "
+
+
+def scored(findings: Iterable[Finding]) -> list[Finding]:
+    """Findings that count toward the score: everything except dependency inventory."""
+    return [f for f in findings if f.kind != "dependency"]
+
+
+def dependency_role(finding: Finding) -> str:
+    """'direct', 'transitive' or 'unknown', read from the inventory snippet."""
+    for role in ("direct", "transitive"):
+        if f"{role} dependency" in finding.snippet:
+            return role
+    return "unknown"
+
+
+def dependency_note(finding: Finding) -> str:
+    """Why this library is listed: the code that uses it, or a neutral reminder."""
+    head, sep, used = finding.snippet.partition(_USED_IN)
+    del head
+    return f"used in code: {used}" if sep else DEPENDENCY_NOTE
+
+
+def dependency_name(finding: Finding) -> str:
+    """'cryptography 42.0.1' (the first part of the inventory snippet)."""
+    return finding.snippet.split(" \u00b7 ", 1)[0]
+
+
 def first_line(text: str) -> str:
     """First non-empty line (rule fix text starts with one complete sentence)."""
     for line in text.splitlines():

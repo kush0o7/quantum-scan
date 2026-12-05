@@ -25,8 +25,7 @@ message: >-
   so anything this key protects could be exposed.
 why: >-
   Attackers can record encrypted data today and unlock it later, once quantum
-  computers are strong enough. This is called "harvest now, decrypt later". NIST
-  (the US standards body) plans to deprecate RSA after 2030 and disallow it after
+  computers are strong enough. This is called "harvest now, decrypt later". NIST's transition plan (IR 8547) deprecates RSA after 2030 and disallows it after
   2035. This rule cannot tell what the key protects, so treat it as long-lived
   until you know otherwise.
 fix: |

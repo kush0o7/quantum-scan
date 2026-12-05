@@ -14,6 +14,11 @@ main { max-width:900px; margin:0 auto; padding:24px 16px 48px; }
 h1 { font-size:1.5rem; margin:0 0 4px; }
 h2 { font-size:1.2rem; margin:32px 0 12px; }
 h3 { font-size:1rem; margin:0 0 6px; }
+h2.section { font-size:1.05rem; margin:24px 0 8px; padding-top:8px; border-top:1px solid var(--line); }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+details { margin-top:10px; }
+summary { cursor:pointer; }
 .muted { color:var(--muted); font-size:.92rem; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:12px 0; }
 .score { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
@@ -56,8 +61,8 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 <header class="card">
   <h1>Post-quantum readiness report</h1>
   <p class="muted">quantum-scan 0.1.0 &middot; scanned 2026-12-05 &middot; 13 files checked<br>
-  Path: <code>examples/vulnerable-app</code> &middot; Commit: <code>91e8a2a612</code><br>
-  Checked: Python, JS/TS, private keys &middot; Not checked: dependencies, TLS, config</p>
+  Path: <code>examples/vulnerable-app</code> &middot; Commit: <code>0bc7218a6c</code><br>
+  Checked: Python, JS/TS, dependencies, config files, certificates, private keys &middot; Not checked: live TLS connections, other languages</p>
   <div class="score">
     <span class="big">41<span class="muted" style="font-size:1.2rem">/100</span></span>
     <span class="grade">D</span>
@@ -72,7 +77,7 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 
 <h2>What to tell your bank</h2>
 <div class="card bank">
-  <div id="bank-text">On 2026-12-05 we ran the open-source tool quantum-scan 0.1.0 on vulnerable-app and checked 13 files (Python, JS/TS, private keys). It found 5 places in 5 files that use RSA or elliptic-curve cryptography, which NIST plans to deprecate after 2030 (4 high-risk, 1 medium, 0 low). It did not check: dependencies, TLS, config. This is an automated code scan, not a full cryptographic audit or a compliance certification. </div>
+  <div id="bank-text">On 2026-12-05 we ran the open-source tool quantum-scan 0.1.0 on vulnerable-app and checked 13 files (Python, JS/TS, dependencies, config files, certificates, private keys). It found 5 places in 5 files that use RSA or elliptic-curve cryptography, which NIST&#39;s transition plan (IR 8547) deprecates after 2030 (4 high-risk, 1 medium, 0 low). It did not check: live TLS connections, other languages. This is an automated code scan, not a full cryptographic audit or a compliance certification. </div>
   <p style="margin-bottom:0"><button type="button" id="copy-bank">Copy</button></p>
 </div>
 
@@ -80,7 +85,7 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 <div class="card">
 <p>We checked 13 files for encryption and digital signatures (the math that keeps data private and proves who sent it) that future quantum computers are expected to break.</p>
 <p>We found 5 findings: 4 high-risk, 1 medium.</p>
-<p>This matters because the US standards body NIST plans to deprecate (phase out) RSA and elliptic-curve encryption after 2030 and disallow it after 2035, and attackers can record encrypted data today to decrypt it later.</p>
+<p>This matters because NIST&#39;s transition plan (IR 8547) deprecates (phases out) RSA and elliptic-curve encryption after 2030 and disallows it after 2035, and attackers can record encrypted data today to decrypt it later.</p>
 <p>The plan: fix the highest-risk findings first (listed in this report), switch them to NIST&#39;s post-quantum algorithms (ML-KEM and ML-DSA), then re-run this scan to track progress.</p>
 </div>
 
@@ -100,12 +105,13 @@ Make the JWT algorithm configurable now, because PyJWT cannot sign with ML-DSA y
 </div>
 
 <h2>Findings</h2>
+<h2 class="section">Code and keys</h2>
 <h3 class="sev-high">High</h3>
 <article class="card f sev-high">
   <p style="color:var(--fg);margin:0 0 6px"><span class="badge">high</span><strong>This creates an RSA key. Future quantum computers will be able to break RSA, so anything this key protects could be exposed.</strong></p>
   <p class="muted" style="margin:0 0 6px">RSA key generation (Node.js) (js.node-crypto.rsa-keygen): 2 findings</p>
   <div style="color:var(--fg)">
-  <p><strong>Why it matters.</strong> Attackers can record encrypted data today and unlock it later, once quantum computers are strong enough. This is called &#34;harvest now, decrypt later&#34;. NIST (the US standards body) plans to deprecate RSA after 2030 and disallow it after 2035. This rule cannot tell what the key protects, so treat it as long-lived until you know otherwise.</p>
+  <p><strong>Why it matters.</strong> Attackers can record encrypted data today and unlock it later, once quantum computers are strong enough. This is called &#34;harvest now, decrypt later&#34;. NIST&#39;s transition plan (IR 8547) deprecates RSA after 2030 and disallows it after 2035. This rule cannot tell what the key protects, so treat it as long-lived until you know otherwise.</p>
   <p style="margin-bottom:0"><strong>How to fix it.</strong> <button type="button" class="copy">Copy fix</button></p>
   <pre class="fix">Encrypts → ML-KEM-768 · Signs → ML-DSA-65.
 
@@ -140,7 +146,7 @@ console.log(&#34;…&#34;, typeof publicKey, typeof privateKey);</pre>
   <p style="color:var(--fg);margin:0 0 6px"><span class="badge">high</span><strong>This creates an RSA key. Future quantum computers will be able to break RSA, so anything this key protects could be exposed.</strong></p>
   <p class="muted" style="margin:0 0 6px">RSA key generation (Python) (py.cryptography.rsa-keygen): 2 findings</p>
   <div style="color:var(--fg)">
-  <p><strong>Why it matters.</strong> Attackers can record encrypted data today and unlock it later, once quantum computers are strong enough. This is called &#34;harvest now, decrypt later&#34;. NIST (the US standards body) plans to deprecate RSA after 2030 and disallow it after 2035. This rule cannot tell what the key protects, so treat it as long-lived until you know otherwise.</p>
+  <p><strong>Why it matters.</strong> Attackers can record encrypted data today and unlock it later, once quantum computers are strong enough. This is called &#34;harvest now, decrypt later&#34;. NIST&#39;s transition plan (IR 8547) deprecates RSA after 2030 and disallows it after 2035. This rule cannot tell what the key protects, so treat it as long-lived until you know otherwise.</p>
   <p style="margin-bottom:0"><strong>How to fix it.</strong> <button type="button" class="copy">Copy fix</button></p>
   <pre class="fix">Encrypts → ML-KEM-768 · Signs → ML-DSA-65.
 
@@ -180,7 +186,7 @@ CDN or reverse proxy), so you do not need to change application code.
   <p style="color:var(--fg);margin:0 0 6px"><span class="badge">medium</span><strong>This signs a token with RSA, ECDSA or EdDSA. A future quantum computer could forge these signatures. This rule cannot tell how long the key lives. Treat it as high priority if it signs long-lived tokens.</strong></p>
   <p class="muted" style="margin:0 0 6px">JWT signing with RSA, ECDSA or EdDSA (Python) (py.pyjwt.asymmetric-sign): 1 finding</p>
   <div style="color:var(--fg)">
-  <p><strong>Why it matters.</strong> A quantum computer could work out the private key from the public key and then create tokens that look genuine. The risk is forgery, not recorded data, so it only matters once such a computer exists. Keys that live for years matter most. NIST plans to deprecate these algorithms after 2030 and disallow them after 2035.</p>
+  <p><strong>Why it matters.</strong> A quantum computer could work out the private key from the public key and then create tokens that look genuine. The risk is forgery, not recorded data, so it only matters once such a computer exists. Keys that live for years matter most. NIST&#39;s transition plan (IR 8547) deprecates these algorithms after 2030 and disallows them after 2035.</p>
   <p style="margin-bottom:0"><strong>How to fix it.</strong> <button type="button" class="copy">Copy fix</button></p>
   <pre class="fix">Make the JWT algorithm configurable now, because PyJWT cannot sign with ML-DSA yet.
 
@@ -207,10 +213,21 @@ algorithm easy to change:
 <p class="muted">Read more: <a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">https://csrc.nist.gov/pubs/ir/8547/final</a>, <a href="https://csrc.nist.gov/pubs/fips/204/final" rel="noopener noreferrer">https://csrc.nist.gov/pubs/fips/204/final</a>, <a href="https://www.rfc-editor.org/info/rfc9964" rel="noopener noreferrer">https://www.rfc-editor.org/info/rfc9964</a>, <a href="https://pyjwt.readthedocs.io/en/stable/algorithms.html" rel="noopener noreferrer">https://pyjwt.readthedocs.io/en/stable/algorithms.html</a></p>  </div>
 </article>
 
+<h2 class="section">Dependencies</h2>
+<p class="muted">Inventory only: these libraries can use RSA or elliptic-curve cryptography. They do not change the score. Where your code uses one, that use is a finding above.</p>
+<div class="card">
+<table>
+<thead><tr><th>Library</th><th>Declared in</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>cryptography</td><td class="where">requirements.txt:1</td><td>used in code: payments_api/crypto_utils.py:14, payments_api/keys.py:9</td></tr>
+</tbody>
+</table>
+</div>
+
 
 
 <footer class="muted">
-  <p>quantum-scan 0.1.0 &middot; rules f2f5ce88833e &middot; score version 1</p>
+  <p>quantum-scan 0.1.0 &middot; rules 07f10a3e6c83 &middot; score version 1</p>
   <p>Generated locally; nothing was uploaded.</p>
 </footer>
 </main>

@@ -1,0 +1,33 @@
+
+quantum-scan vX.Y.Z
+Post-quantum readiness: 64/100 (C)  #############-------
+4 findings in 4 files - 13 files checked - 0.4s
+* 1 high  * 3 medium  * 0 low
+
+Fix these first
+1  Title of py.a                                                  HIGH - 1 place
+   -> Switch to ML-KEM-768.
+   app/keys.py:4
+
+2  Title of any.certificate.classical-key                       MEDIUM - 1 place
+   -> Switch to ML-KEM-768.
+   certs/ca.pem:1
+
+3  Title of cfg.nginx.classical-tls-groups                      MEDIUM - 1 place
+   -> Switch to ML-KEM-768.
+   nginx.conf:8
++1 more group in the report
+
+Config (1)
+  Title of cfg.ssh.classical-kex  - ops/sshd_config:12
+
+Dependencies (inventory, not scored)
+  cryptography 1.0  - used in code: app/keys.py:4
+  + 7 transitive crypto libraries - see report
+
+Checked: Python, JS/TS, dependencies, config files, certificates, private keys
+Not checked: live TLS connections, other languages
+
+Full report: quantum-scan-report/report.html
+Next: quantum-scan explain py.a
+
