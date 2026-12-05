@@ -14,6 +14,7 @@ from quantum_scan.rule import Rule
 from quantum_scan.rule_loader import load_rules
 from quantum_scan.scanners.base import Scanner, SourceFile
 from quantum_scan.scanners.code import CodeScanner
+from quantum_scan.scanners.keyfile import KeyFileScanner
 from quantum_scan.walker import load_ignore_spec, walk
 
 
@@ -59,7 +60,7 @@ def run_scan(
     active_rules = list(rules) if rules is not None else load_rules()
     walked = walk(root)
     code = CodeScanner(active_rules, progress=progress)
-    scanners: list[Scanner] = [code]  # M2: append KeyFileScanner here
+    scanners: list[Scanner] = [code, KeyFileScanner(active_rules)]
     findings: list[Finding] = []
     files: list[SourceFile] = walked.files
     for scanner in scanners:

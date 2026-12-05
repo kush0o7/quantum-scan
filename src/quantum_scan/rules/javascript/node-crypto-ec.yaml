@@ -1,0 +1,52 @@
+id: js.node-crypto.ec-keygen
+title: Elliptic-curve keys or ECDH (Node.js)
+languages: [javascript, typescript]
+library: node:crypto
+severity: high
+confidence: high
+crypto: {algorithm: EC, primitive: keygen, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - call: crypto.generateKeyPair
+      args:
+        - {position: 0, one_of: [ec]}
+      capture:
+        curve: {position: 1, path: [namedCurve]}
+    - call: crypto.generateKeyPairSync
+      args:
+        - {position: 0, one_of: [ec]}
+      capture:
+        curve: {position: 1, path: [namedCurve]}
+    - call: crypto.createECDH
+exclude_if_file_matches:
+  - "(?i)ml[-_]?kem|mlkem|ml[-_]?dsa|mldsa|slh[-_]?dsa|kyber|dilithium|x25519mlkem|x-?wing"
+message: >-
+  This creates an elliptic-curve key or does an ECDH key exchange. Future quantum
+  computers will be able to break elliptic-curve cryptography, so anything it
+  protects could be exposed or forged.
+why: >-
+  Attackers can record encrypted data today and unlock it later, once quantum
+  computers are strong enough. This is called "harvest now, decrypt later". NIST
+  (the US standards body) plans to deprecate these algorithms after 2030 and
+  disallow them after 2035. This rule cannot tell what the key protects, so treat
+  it as long-lived until you know otherwise.
+fix: |
+  Encrypts → ML-KEM-768 · Signs → ML-DSA-65.
+
+  If this key exchanges keys or encrypts, switch to ML-KEM-768; if it signs,
+  switch to ML-DSA-65. Node.js supports ML-KEM from 24.7 and ML-DSA from 24.6, on
+  builds with OpenSSL 3.5 or newer.
+
+      // key exchange
+      const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
+      const { sharedKey, ciphertext } = crypto.encapsulate(publicKey);
+
+      // signatures
+      const sig = crypto.generateKeyPairSync('ml-dsa-65');
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://csrc.nist.gov/pubs/fips/204/final
+  - https://nodejs.org/api/crypto.html#cryptoencapsulatekey-callback
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]

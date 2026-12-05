@@ -1,0 +1,8 @@
+# Keys
+
+A private key file starts with `-----BEGIN RSA PRIVATE KEY-----` and ends with
+`-----END RSA PRIVATE KEY-----`. Never commit one.
+
+-----BEGIN PUBLIC KEY-----
+QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB
+-----END PUBLIC KEY-----

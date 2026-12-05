@@ -45,7 +45,7 @@ packages = ["src/quantum_scan"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["examples"]
+extend-exclude = ["examples", "benchmarks/cases"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]

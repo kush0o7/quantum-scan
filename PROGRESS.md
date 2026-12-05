@@ -3,9 +3,9 @@
 ## Success metrics (v0.1)
 | Metric | Target | Actual | Evidence |
 |---|---|---|---|
-| Benchmark precision | ≥ 0.90 | — | `benchmarks/run.py` |
-| Benchmark recall | ≥ 0.85 | — | `benchmarks/run.py` |
-| Speed (10k files) | < 10 s | — | perf test |
+| Benchmark precision | ≥ 0.90 | 1.00 | `benchmarks/run.py` (20 hand-written cases, 10 rules; author knew the rules, so real-world precision on OSS repos is still to measure) |
+| Benchmark recall | ≥ 0.85 | 1.00 | same |
+| Speed (10k files) | < 10 s | 1.5 s | 10k files, 5% with a finding, incl. key-file scan |
 | Network calls during scan | 0 | — | no-network test |
 | Nothing → report | ≤ 60 s, ≤ 3 commands | — | ux-tester timing |
 | Findings with plain English + fix | 100% | — | rule schema + meta-test |

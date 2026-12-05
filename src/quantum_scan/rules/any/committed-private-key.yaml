@@ -1,0 +1,35 @@
+id: any.private-key.committed
+title: Private key committed to the repository
+languages: [any]
+library: pem
+severity: critical
+confidence: high
+crypto: {algorithm: unknown, primitive: keygen, usage: unknown}
+quantum_exposure: exposed-now
+# Detected by the key-file scanner (scanners/keyfile.py), which reads file text. The
+# clause below is required by the rule format but never matches a code call.
+match:
+  any:
+    - call: keyfile.private-key
+message: >-
+  A private key is stored in this file. Anyone who can read the repository has
+  the key, today, with no quantum computer needed.
+why: >-
+  Private keys should never live in source control: copies spread to every clone,
+  fork and backup, and removing the file later does not remove it from history.
+  RSA and elliptic-curve keys are also the kind quantum computers are expected to
+  break, so these are worth replacing either way. quantum-scan reports only the
+  location and a short fingerprint, never the key itself.
+fix: |
+  Treat this key as exposed: replace it, then remove it from the repository.
+
+  1. Generate a new key and deploy it (use ML-DSA or ML-KEM where you can).
+  2. Revoke the old key everywhere it is trusted.
+  3. Store keys in a secrets manager or CI secret, not in files.
+  4. Add the file name to .gitignore, and clean git history if the repository is shared.
+
+      git rm --cached path/to/key.pem
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+compliance: [NIST-IR-8547]

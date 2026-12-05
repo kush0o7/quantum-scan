@@ -1,0 +1,23 @@
+# Labels for benchmarks/run.py: each file is a true positive (one rule id) or a look-alike (none).
+# The key body in keys/tp.pem is filler text, not a real key.
+
+py_rsa_keygen/tp.py: py.cryptography.rsa-keygen
+py_rsa_keygen/lookalike.py: []
+py_ec_keygen/tp.py: py.cryptography.ec-keygen
+py_ec_keygen/lookalike.py: []
+py_pyjwt/tp.py: py.pyjwt.asymmetric-sign
+py_pyjwt/lookalike.py: []
+py_pycryptodome/tp.py: py.pycryptodome.rsa-keygen
+py_pycryptodome/lookalike.py: []
+py_paramiko/tp.py: py.paramiko.keygen
+py_paramiko/lookalike.py: []
+js_rsa_keygen/tp.js: js.node-crypto.rsa-keygen
+js_rsa_keygen/lookalike.js: []
+js_ec/tp.ts: js.node-crypto.ec-keygen
+js_ec/lookalike.ts: []
+js_jsonwebtoken/tp.js: js.jsonwebtoken.asymmetric-sign
+js_jsonwebtoken/lookalike.js: []
+js_jose/tp.ts: js.jose.asymmetric-sign
+js_jose/lookalike.ts: []
+keys/tp.pem: any.private-key.committed
+keys/lookalike.md: []
