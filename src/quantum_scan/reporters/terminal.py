@@ -104,7 +104,7 @@ def _files_with_findings(findings: list[Finding]) -> int:
 
 
 def _facts_line(result: ScanResult, active: list[Finding], dot: str) -> str:
-    seconds = f"{result.stats.duration_seconds:.1f}s"
+    seconds = f"{max(result.stats.duration_seconds, 0.1):.1f}s"
     checked = f"{result.stats.files_checked} files checked"
     if not active:
         return f"0 findings {dot} {checked} {dot} {seconds}"

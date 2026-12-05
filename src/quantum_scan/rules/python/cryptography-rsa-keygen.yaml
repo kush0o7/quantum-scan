@@ -23,6 +23,8 @@ why: >-
   2035. This rule cannot tell what the key protects, so treat it as long-lived
   until you know otherwise.
 fix: |
+  Encrypts → ML-KEM-768 · Signs → ML-DSA-65.
+
   If this key encrypts or exchanges keys, switch to ML-KEM-768; if it signs, switch to ML-DSA-65.
 
   Both are in cryptography 48 or newer (its release notes: ML-KEM and ML-DSA with OpenSSL 3.5+).

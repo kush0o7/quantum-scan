@@ -30,6 +30,8 @@ why: >-
   2035. This rule cannot tell what the key protects, so treat it as long-lived
   until you know otherwise.
 fix: |
+  Encrypts → ML-KEM-768 · Signs → ML-DSA-65.
+
   If this key encrypts or exchanges keys, switch to ML-KEM-768; if it signs, switch to ML-DSA-65.
 
   Node.js supports ML-KEM from 24.7 and ML-DSA from 24.6, on builds with OpenSSL 3.5 or newer.
