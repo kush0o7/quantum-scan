@@ -1,8 +1,22 @@
-# quantum-scan
+<p align="center">
+  <img src="docs/assets/logo-a.svg" alt="quantum-scan logo" width="96">
+</p>
 
-**Find the cryptography that quantum computers will break, and get a plan to fix it, in one command.**
+<h1 align="center">quantum-scan</h1>
 
-![quantum-scan terminal output](docs/assets/terminal.svg)
+<p align="center"><b>Find the cryptography that quantum computers will break, and get a plan to fix it, in one command.</b></p>
+
+<p align="center">
+  <a href="https://pypi.org/project/quantum-scan/"><img alt="PyPI" src="https://img.shields.io/pypi/v/quantum-scan"></a>
+  <a href="https://github.com/kush0o7/quantum-scan/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kush0o7/quantum-scan/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/pypi/l/quantum-scan"></a>
+  <img alt="Python versions" src="https://img.shields.io/pypi/pyversions/quantum-scan">
+  <a href="https://pypi.org/project/quantum-scan/"><img alt="Downloads" src="https://img.shields.io/pypi/dm/quantum-scan"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="quantum-scan scanning an example app and showing a score of 41/100 with the top fixes" width="820">
+</p>
 
 ## Quickstart
 
@@ -12,9 +26,11 @@ quantum-scan                   # scans the current folder
 open quantum-scan-report/report.html      # macOS; xdg-open on Linux, start on Windows
 ```
 
-No config, no account, no setup. The terminal shows your score and the top fixes; the HTML
+No config, no account, no setup. [See a sample report](https://kush0o7.github.io/quantum-scan/) first if you like. The terminal shows your score and the top fixes; the HTML
 report has the plain-English explanation, copy-paste fixes, and a short paragraph you can
 paste into a bank's security questionnaire.
+
+![quantum-scan terminal output](docs/assets/terminal.svg)
 
 ## What it finds
 
@@ -53,6 +69,8 @@ Cursor (`~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project):
 }
 ```
 
+<!-- TODO: add docs/assets/claude-code-demo.gif here (recording steps: docs/claude-code-demo.md) -->
+
 Tools: `scan(path)` (score, grade, counts, top fixes, findings with redacted snippets) and
 `explain(rule_id)`. Read-only and local: it writes nothing and uses no network.
 
@@ -89,3 +107,8 @@ Adding a rule is adding a YAML file: see [src/quantum_scan/rules/README.md](src/
 ## License
 
 Apache-2.0
+
+---
+
+<p align="center">If quantum-scan saved you time, a star on GitHub helps other teams find it.<br>
+<a href="https://github.com/kush0o7/quantum-scan">github.com/kush0o7/quantum-scan</a></p>
