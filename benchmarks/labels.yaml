@@ -47,3 +47,6 @@ cfg_terraform/main.tf: cfg.terraform.cloud-key-algorithm
 cfg_terraform_lookalike/main.tf: []
 cfg_env/.env.example: cfg.env.jwt-asymmetric-algorithm
 cfg_env_lookalike/.env.sample: []
+certs_rsa/ca.pem: any.certificate.classical-key
+certs_ec/client.crt: any.certificate.classical-key
+certs_lookalike/notes.md: []

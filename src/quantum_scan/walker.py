@@ -53,6 +53,7 @@ IGNORED_DIRS: frozenset[str] = frozenset(
     }
 )
 
+DER_EXTENSIONS = frozenset({".der", ".cer", ".crt", ".cert"})
 LOCKFILE_NAMES = frozenset(
     {"poetry.lock", "uv.lock", "pipfile.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"}
 )
@@ -250,7 +251,8 @@ def _consider(
     max_file_size: int,
     result: WalkResult,
 ) -> None:
-    if os.path.splitext(path)[1].lower() in BINARY_EXTENSIONS:
+    ext = os.path.splitext(path)[1].lower()
+    if ext in BINARY_EXTENSIONS:
         result.skip("binary")
         return
     try:
@@ -274,7 +276,7 @@ def _consider(
         return
     finally:
         os.close(fd)
-    if b"\0" in head:
+    if b"\0" in head and ext not in DER_EXTENSIONS:  # .der/.cer/.crt may be binary certificates
         result.skip("binary")
         return
     result.files.append(

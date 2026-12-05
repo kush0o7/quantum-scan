@@ -13,6 +13,7 @@ from quantum_scan.models import Finding, ScanResult, ScanStats
 from quantum_scan.rule import Rule
 from quantum_scan.rule_loader import load_rules
 from quantum_scan.scanners.base import Scanner, SourceFile
+from quantum_scan.scanners.certificate import CertificateScanner
 from quantum_scan.scanners.code import CodeScanner
 from quantum_scan.scanners.config import ConfigScanner
 from quantum_scan.scanners.dependencies import DependencyScanner, link_to_code
@@ -68,6 +69,7 @@ def run_scan(
         KeyFileScanner(active_rules),
         deps,
         ConfigScanner(active_rules),
+        CertificateScanner(active_rules),
     ]
     findings: list[Finding] = []
     files: list[SourceFile] = walked.files
