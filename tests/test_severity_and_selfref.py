@@ -40,6 +40,16 @@ def test_lockfile_only_dependency_does_not_reference_itself(tmp_path: Path) -> N
     assert "also locked in" not in finding.snippet
 
 
+def test_two_versions_in_one_lockfile_do_not_reference_it(tmp_path: Path) -> None:
+    (tmp_path / "package-lock.json").write_text(
+        '{"lockfileVersion":3,"packages":{"":{},'
+        '"node_modules/jose":{"version":"5.10.0"},'
+        '"node_modules/a/node_modules/jose":{"version":"6.2.4"}}}'
+    )
+    (finding,) = [f for f in run_scan(tmp_path).findings if f.kind == "dependency"]
+    assert "5.10.0" in finding.snippet and "also locked in" not in finding.snippet
+
+
 def test_other_lockfiles_are_still_mentioned(tmp_path: Path) -> None:
     (tmp_path / "requirements.txt").write_text("cryptography==42.0.0\n")
     (tmp_path / "poetry.lock").write_text(
