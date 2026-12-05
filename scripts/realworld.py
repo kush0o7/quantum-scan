@@ -51,6 +51,7 @@ SEED_REPOS = [
 ]
 REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+$")
 PRIVATE_KEY_RULE = "any.private-key.committed"
+TRUST_STORE_RULE = "any.certificate.trust-store"
 CLONE_TIMEOUT = 300
 SCAN_TIMEOUT = 900
 SNIPPET_MAX = 200
@@ -210,7 +211,9 @@ def scan_folder(folder: Path) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     for f in sorted(active, key=lambda x: (x.location.path, x.location.line, x.rule_id)):
         is_key = f.rule_id == PRIVATE_KEY_RULE
-        kind = "private_key" if is_key else f.kind
+        kind = (
+            "private_key" if is_key else "trust_store" if f.rule_id == TRUST_STORE_RULE else f.kind
+        )
         findings.append(
             {
                 "kind": kind,
@@ -237,7 +240,7 @@ def scan_folder(folder: Path) -> dict[str, Any]:
         "score": value,
         "grade": grade(value),
         "counts_by_kind": {k: by_kind.get(k, 0) for k in
-                           ("code", "dependency", "config", "certificate", "private_key")},
+                           ("code", "dependency", "config", "certificate", "trust_store", "private_key")},
         "counts_by_severity": {
             s: sum(1 for f in counted if f.severity.value == s)
             for s in ("critical", "high", "medium", "low", "info")
