@@ -16,6 +16,7 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 - Slice security audit was interrupted by the usage limit; manager re-ran its top checks (hostile filenames, symlinked outputs, no-network, broken pipe) and fixed the one real finding (terminal escape codes in file names)
 
 ## Follow-ups (logged, not blocking: no crash, hang or secret leak)
+- (next release) Reword "NIST plans to deprecate…" in all rule `why` texts (src/quantum_scan/rules/**/*.yaml) and the executive summary + bank statement in src/quantum_scan/reporters/html.py to "NIST's transition plan (IR 8547) deprecates … after 2030 and disallows … after 2035"; regenerate examples/sample-output with scripts/make_sample_report.sh.
 - (reviewer 2026-12-05) MCP `scan` accepts any existing path (`/`, `~`) with no cap or timeout; consider a root restriction.
 - (reviewer) Key scanner: >256 KB files skipped silently; PuTTY/PGP/PKCS#12 keys not detected; README says "private keys" (PEM/OpenSSH).
 - (reviewer) Keygen fix headline is generic for `rsa-pss` (sign-only); body branches correctly.
