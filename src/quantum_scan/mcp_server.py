@@ -92,7 +92,7 @@ def scan(path: str) -> dict[str, Any]:
     """
     target = Path(path).expanduser()
     if not target.exists():
-        raise ValueError(f"Path does not exist: {path}. Give an existing folder to scan.")
+        return {"error": f"Path does not exist: {path}. Give an existing folder to scan."}
     return scan_to_dict(run_scan(target))
 
 
@@ -110,7 +110,7 @@ def explain(rule_id: str) -> dict[str, Any]:
     rules = {rule.id: rule for rule in load_rules()}
     rule = rules.get(rule_id)
     if rule is None:
-        raise ValueError(f"No rule called '{rule_id}'. Known ids: {', '.join(sorted(rules))}")
+        return {"error": f"No rule called '{rule_id}'.", "known_rule_ids": sorted(rules)}
     return {
         "rule_id": rule.id,
         "title": rule.title,

@@ -21,6 +21,9 @@ MAX_BYTES = 256 * 1024
 _MARKER = b"PRIVATE KEY-----"
 _HEADER = re.compile(r"-----BEGIN ((?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?)PRIVATE KEY-----")
 _BODY = re.compile(r"[A-Za-z0-9+/]{64,}={0,2}")
+_NOISE = re.compile(
+    r"(?mi)^[ \t]*(?:#|//|\*)?[ \t]*(?:Proc-Type|DEK-Info):[^\n]*$|^[ \t]*(?:#|//|\*)[ \t]?"
+)
 _FILLER = re.compile(r"\\r|\\n|[\s\"'`+,;]")  # newlines, escaped newlines, quotes, joins
 _ALGORITHM = {"RSA ": "RSA", "EC ": "EC", "DSA ": "DSA"}
 WINDOW = 4096
@@ -55,7 +58,7 @@ class KeyFileScanner:
         lines = text.splitlines()
         findings: list[Finding] = []
         for index, header in enumerate(_HEADER.finditer(text)):
-            tail = _FILLER.sub("", text[header.end() : header.end() + WINDOW])
+            tail = _FILLER.sub("", _NOISE.sub("", text[header.end() : header.end() + WINDOW]))
             body = _BODY.match(tail)
             if body is None:  # a mention of the header, not a key (docs, regexes, messages)
                 continue

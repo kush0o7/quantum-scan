@@ -22,6 +22,7 @@ from quantum_scan.scoring import (
     score,
     top_fixes,
 )
+from quantum_scan.walker import read_bounded
 
 _ACCEPTED_REASONS: dict[AcceptedReason, str] = {
     "inline": "a `quantum-scan: ignore` comment in the code",
@@ -193,25 +194,33 @@ def bank_statement(result: ScanResult, scan_date: date) -> list[str]:
     return [first, second, third, fourth]
 
 
+def _small(path: Path) -> str | None:
+    """Read at most 64 KB of a regular file; None for FIFOs, symlinks, devices, errors."""
+    try:
+        return read_bounded(path, 65536).decode("utf-8", errors="replace")
+    except (OSError, ValueError):
+        return None
+
+
 def find_git_commit(root: Path) -> str | None:
-    """Short commit id read straight from .git (no git binary run, nothing executed)."""
+    """Short commit id read straight from .git (no git binary run, nothing executed).
+
+    The repository is untrusted: every read is bounded and refuses symlinks and non-files.
+    """
     try:
         base = root.resolve()
         for folder in (base, *base.parents[:3]):
             git = folder / ".git"
             if git.is_symlink() or not git.is_dir():
                 continue
-            head = (git / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
+            head = (_small(git / "HEAD") or "").strip()
             if head.startswith("ref: "):
                 ref = head[5:].strip()
-                if ".." in ref:
+                if not ref.startswith("refs/") or ".." in ref.split("/"):
                     return None
-                ref_file = git / ref
-                if ref_file.is_file() and not ref_file.is_symlink():
-                    head = ref_file.read_text(encoding="utf-8", errors="replace").strip()
-                else:
-                    head = ""
-                    for line in (git / "packed-refs").read_text(encoding="utf-8").splitlines():
+                head = (_small(git / ref) or "").strip()
+                if not head:
+                    for line in (_small(git / "packed-refs") or "").splitlines():
                         if line.endswith(" " + ref):
                             head = line.split(" ", 1)[0]
             commit = head[:40]

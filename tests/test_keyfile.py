@@ -54,3 +54,12 @@ def test_benchmark_meets_targets() -> None:
     import run  # type: ignore[import-not-found]
 
     assert run.main() == 0
+
+
+def test_legacy_encrypted_and_commented_keys_are_found(tmp_path: Path) -> None:
+    (tmp_path / "legacy.pem").write_text(
+        "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,ABCD\n\n"
+        f"{BODY}\n-----END RSA PRIVATE KEY-----\n"
+    )
+    (tmp_path / "c.py").write_text(f"# -----BEGIN RSA PRIVATE KEY-----\n# {BODY}\n")
+    assert {f.location.path for f in _scan(tmp_path)} == {"legacy.pem", "c.py"}

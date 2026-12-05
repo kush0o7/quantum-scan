@@ -43,7 +43,7 @@ async def _scan_case(tmp_path: Path) -> None:
         assert {f["rule_id"] for f in data["findings"]} >= {"py.cryptography.rsa-keygen"}
         assert secret not in json.dumps(data)
         missing = await client.call_tool("scan", {"path": str(tmp_path / "nope")})
-        assert missing.is_error
+        assert "does not exist" in _payload(missing)["error"]
 
 
 def test_explain() -> None:
@@ -57,4 +57,4 @@ async def _explain_case() -> None:
         )
         assert "ML-KEM-768" in data["how_to_fix"]
         bad = await client.call_tool("explain", {"rule_id": "nope"})
-        assert bad.is_error
+        assert "No rule called" in _payload(bad)["error"]

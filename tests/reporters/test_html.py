@@ -184,3 +184,17 @@ def test_git_commit_read_without_running_git(tmp_path: Path) -> None:
     assert find_git_commit(tmp_path) == "0123456789"
     (git / "HEAD").write_text("ref: ../../etc/passwd\n")
     assert find_git_commit(tmp_path) is None
+
+
+def test_git_reader_ignores_fifo_and_symlinked_head(tmp_path: Path) -> None:
+    import os
+
+    from quantum_scan.reporters.html import find_git_commit
+
+    git = tmp_path / ".git"
+    git.mkdir()
+    os.mkfifo(git / "HEAD")
+    assert find_git_commit(tmp_path) is None  # returns instead of hanging
+    (git / "HEAD").unlink()
+    (git / "HEAD").symlink_to("/dev/zero")
+    assert find_git_commit(tmp_path) is None
