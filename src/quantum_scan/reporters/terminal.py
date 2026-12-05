@@ -260,7 +260,8 @@ def _render(result: ScanResult, console: Console, report_path: str | None, *, pl
         _notes(console, result.warnings)
         console.print()
         return
-    active = result.active
+    active = [f for f in result.active if f.kind != "dependency"]
+    inventory = [f for f in result.active if f.kind == "dependency"]
     console.print(_header(result, active, plain))
     next_command = None
     if active:
@@ -276,6 +277,16 @@ def _render(result: ScanResult, console: Console, report_path: str | None, *, pl
         if remaining > 0:
             noun = "group" if remaining == 1 else "groups"
             console.print(Text(f"+{remaining} more {noun} in the report", style="dim"))
+    if inventory:
+        noun = "library" if len(inventory) == 1 else "libraries"
+        console.print()
+        console.print(
+            Text(
+                f"Inventory: {len(inventory)} RSA/ECC {noun} declared as dependencies "
+                "(not scored; see the report).",
+                style="dim",
+            )
+        )
     accepted = accepted_summary(result.findings)
     if accepted:
         console.print(Text(f"{accepted} not counted in the score (see the report).", style="dim"))

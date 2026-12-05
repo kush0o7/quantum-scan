@@ -13,7 +13,7 @@ Fix these first
    -> Switch to ML-KEM-768.
    web/s.js:6
 
-Checked: Python, JS/TS, private keys - Not checked: dependencies, TLS, config
+Checked: Python, JS/TS, dependencies, private keys - Not checked: TLS, config
 
 Full report: quantum-scan-report/report.html
 Next: quantum-scan explain py.a

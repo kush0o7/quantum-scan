@@ -3,7 +3,7 @@ quantum-scan vX.Y.Z
 100/100  A OK  No quantum-vulnerable crypto found
 0 findings - 13 files checked - 0.4s
 
-Checked: Python, JS/TS, private keys - Not checked: dependencies, TLS, config
+Checked: Python, JS/TS, dependencies, private keys - Not checked: TLS, config
 
 Full report: quantum-scan-report/report.html
 Next: open quantum-scan-report/report.html

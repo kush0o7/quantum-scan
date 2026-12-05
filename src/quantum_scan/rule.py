@@ -51,6 +51,13 @@ sandboxed (keep them linear: no nested quantifiers such as `(a+)+`).
 first 256 KB. `query` clauses must contain an `@match` capture, be at most 2 KB and may not
 use regex predicates (#match? etc.; use `args.regex`). They are validated at load time.
 
+Dependency rules (scanners/dependencies.py) use `package` clauses instead of `call`:
+
+        - package: {ecosystem: pypi, names: [cryptography, "pyjwt[crypto]", rsa]}
+
+They have no `args`/`capture`/`query`. Severity `info` means "inventory": shown in reports,
+never counted in the score (ADR 0008).
+
 Call patterns:
 - `call` is an exact canonical name, or a glob where `*` matches any characters
   (including dots and `()`), e.g. `cryptography.x509.CertificateBuilder()*.sign` matches
@@ -87,10 +94,33 @@ class Capture:
     path: tuple[str, ...] = ()
 
 
+def normalize_name(ecosystem: str, name: str) -> str:
+    """Canonical package name: lowercase; for pypi also `_` and `.` become `-` (PEP 503)."""
+    name = name.strip().lower()
+    if ecosystem == "pypi":
+        head, bracket, extra = name.partition("[")
+        head = head.replace("_", "-").replace(".", "-")
+        return head + bracket + extra
+    return name
+
+
+@dataclass(frozen=True, slots=True)
+class PackageMatch:
+    """A dependency clause: any of `names` declared in an `ecosystem`'s manifest or lockfile.
+
+    Names are compared normalised (lowercase; `_` and `.` become `-` for pypi). A pypi name
+    may carry one extra, e.g. `pyjwt[crypto]`, which matches only when that extra is requested.
+    """
+
+    ecosystem: Literal["pypi", "npm"]
+    names: tuple[str, ...]
+
+
 @dataclass(frozen=True, slots=True)
 class MatchClause:
-    """Either `call` (canonical-name match) or `query` (raw tree-sitter) is set."""
+    """Exactly one of `call` (canonical-name match), `query` (raw tree-sitter) or `package`."""
 
+    package: PackageMatch | None = None
     call: str | None = None
     args: tuple[ArgConstraint, ...] = ()
     capture: dict[str, Capture] = field(default_factory=dict)  # key_size, curve
@@ -116,6 +146,11 @@ class Rule:
     compliance: tuple[str, ...]
     exclude_if_file_matches: tuple[str, ...] = ()
     source_file: str = ""  # path of the YAML file, for error messages
+
+    @property
+    def kind(self) -> Literal["code", "dependency"]:
+        """Which scanner runs this rule (all clauses of a rule are of one kind)."""
+        return "dependency" if any(c.package is not None for c in self.match) else "code"
 
     def prefilter_tokens(self) -> frozenset[str]:
         """Strings at least one of which must appear in a file for this rule to apply.

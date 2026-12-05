@@ -120,6 +120,7 @@ class Finding:
     library: str  # e.g. "cryptography", "node:crypto", "pem"
     fingerprint: str = ""  # stable id across line shifts; set by the engine
     accepted: AcceptedReason | None = None  # set => "accepted risk", not active
+    kind: Literal["code", "dependency", "config", "certificate"] = "code"  # which scanner
 
     @property
     def is_active(self) -> bool:

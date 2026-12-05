@@ -21,3 +21,15 @@ js_jose/tp.ts: js.jose.asymmetric-sign
 js_jose/lookalike.ts: []
 keys/tp.pem: any.private-key.committed
 keys/lookalike.md: []
+deps_requirements/requirements.txt: dep.pypi.classical-crypto-library
+deps_requirements_lookalike/requirements.txt: []
+deps_pyproject/pyproject.toml: dep.pypi.classical-crypto-library
+deps_pyproject_lookalike/pyproject.toml: []
+deps_poetry_lock/poetry.lock: dep.pypi.classical-crypto-library
+deps_uv_lock/uv.lock: dep.pypi.classical-crypto-library
+deps_pipfile_lock/Pipfile.lock: dep.pypi.classical-crypto-library
+deps_package_json/package.json: dep.npm.classical-crypto-library
+deps_package_json_lookalike/package.json: []
+deps_package_lock/package-lock.json: dep.npm.classical-crypto-library
+deps_pnpm_lock/pnpm-lock.yaml: dep.npm.classical-crypto-library
+deps_yarn_lock/yarn.lock: dep.npm.classical-crypto-library

@@ -53,6 +53,11 @@ IGNORED_DIRS: frozenset[str] = frozenset(
     }
 )
 
+LOCKFILE_NAMES = frozenset(
+    {"poetry.lock", "uv.lock", "pipfile.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"}
+)
+LOCKFILE_MAX_SIZE = 20_000_000  # lockfiles are big and are read by the dependency scanner
+
 BINARY_EXTENSIONS: frozenset[str] = frozenset(
     {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tiff", ".ico", ".icns", ".svgz",
@@ -257,7 +262,10 @@ def _consider(
         result.skip("unreadable")
         return
     try:
-        if info.st_size > max_file_size:
+        limit = (
+            LOCKFILE_MAX_SIZE if os.path.basename(path).lower() in LOCKFILE_NAMES else max_file_size
+        )
+        if info.st_size > max(limit, max_file_size):
             result.skip("too-large")
             return
         head = _read_fd(fd, SNIFF_BYTES)

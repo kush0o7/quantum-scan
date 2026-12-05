@@ -274,7 +274,7 @@ class CodeScanner:
     ) -> None:
         self.rule_errors: list[str] = []  # rules skipped at init, each with how to fix it
         usable: list[Rule] = []
-        for rule in rules:
+        for rule in (r for r in rules if r.kind == "code"):
             problem = check_queries(rule)
             if problem is None:
                 usable.append(rule)

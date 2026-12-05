@@ -1,0 +1,6 @@
+requests==2.32.0
+# cryptography==42.0.1 (removed)
+PyJWT>=2.8
+cryptographic-toolkit==1.0
+rsa-utils==0.3
+-r other.txt

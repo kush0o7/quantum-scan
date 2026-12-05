@@ -1,0 +1,7 @@
+[[package]]
+name = "rsa"
+version = "4.9"
+
+[[package]]
+name = "requests"
+version = "2.32.0"

@@ -38,13 +38,14 @@ paste into a bank's security questionnaire.
 |---|---|
 | Python | RSA and elliptic-curve key generation (`cryptography`, PyCryptodome), SSH keys (`paramiko`), JWTs signed with RS/ES/PS (`PyJWT`) |
 | JavaScript / TypeScript | RSA and EC/ECDH keys (`node:crypto`), JWTs signed with RS/ES/PS (`jsonwebtoken`, `jose`) |
+| Dependencies | RSA/ECC libraries declared in `requirements*.txt`, `pyproject.toml`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` (inventory only: direct or transitive, never scored) |
 | Any file | Private keys committed to the repository (location and a short fingerprint only; the key is never shown) |
 
 Each finding says what it is, why it matters (NIST's transition plan, IR 8547, deprecates RSA and
 elliptic curves after 2030 and disallows them after 2035), and how to move to ML-KEM or ML-DSA. Code already
 using post-quantum or hybrid algorithms is not flagged.
 
-**Not checked in v0.1:** dependencies, TLS settings, config files. The report says so.
+**Not checked yet:** TLS settings and config files. The report says so.
 Scores are a prioritisation aid, not a compliance certificate.
 
 ## Why this matters now

@@ -14,6 +14,7 @@ from quantum_scan.rule import Rule
 from quantum_scan.rule_loader import load_rules
 from quantum_scan.scanners.base import Scanner, SourceFile
 from quantum_scan.scanners.code import CodeScanner
+from quantum_scan.scanners.dependencies import DependencyScanner, link_to_code
 from quantum_scan.scanners.keyfile import KeyFileScanner
 from quantum_scan.walker import load_ignore_spec, walk
 
@@ -60,11 +61,13 @@ def run_scan(
     active_rules = list(rules) if rules is not None else load_rules()
     walked = walk(root)
     code = CodeScanner(active_rules, progress=progress)
-    scanners: list[Scanner] = [code, KeyFileScanner(active_rules)]
+    deps = DependencyScanner(active_rules)
+    scanners: list[Scanner] = [code, KeyFileScanner(active_rules), deps]
     findings: list[Finding] = []
     files: list[SourceFile] = walked.files
     for scanner in scanners:
         findings.extend(scanner.scan(files))
+    link_to_code([f for f in findings if f.kind == "dependency"], findings)
     findings.sort(key=lambda f: (f.location.path, f.location.line, f.location.column, f.rule_id))
     apply_ignore_and_baseline(findings, load_ignore_spec(root), baseline_fps)
 

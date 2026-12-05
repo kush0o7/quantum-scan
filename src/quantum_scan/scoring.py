@@ -81,7 +81,7 @@ def top_fixes(findings: Iterable[Finding], n: int = 3) -> list[TopFix]:
     """Active findings grouped by rule; most severe first, then most places."""
     groups: dict[str, list[Finding]] = {}
     for finding in findings:
-        if finding.is_active:
+        if finding.is_active and finding.kind != "dependency":  # inventory is listed apart
             groups.setdefault(finding.rule_id, []).append(finding)
     fixes = [
         TopFix(
