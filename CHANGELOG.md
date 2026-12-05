@@ -2,7 +2,7 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow SemVer.
 
-## [0.2.0] - unreleased
+## [0.2.0] - 2026-12-05
 
 "Reach": find quantum-vulnerable crypto where most of it lives, without adding noise.
 
@@ -24,7 +24,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
   transitive ones into one line.
 - `scripts/realworld.py`: shallow-clones public repos into a cache outside the repository,
   scans them offline and writes per-repo JSON plus a CSV sample for hand labeling.
-- Benchmark grew to 49 labelled files (28 true positives, 21 look-alikes); precision and
+- **Trust stores.** Vendored CA bundles (cacert.pem, certifi, files with more than 20
+  certificates) are listed as one info-level "trust store (public CA certs)" entry per file,
+  never scored, and collapsed to one line in the terminal.
+- Benchmark grew to 52 labelled files (31 true positives, 21 look-alikes); precision and
   recall 1.00 on it.
 
 ### Changed
