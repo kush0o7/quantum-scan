@@ -238,6 +238,15 @@ def _line_of(text: str, name: str) -> int:
     return 1
 
 
+def _clean(entries: _Parsed) -> _Parsed:
+    """Drop entries whose name is not a string (malformed manifests); coerce versions."""
+    return [
+        (name, extras, ver if isinstance(ver, str) or ver is None else str(ver))
+        for name, extras, ver in entries
+        if isinstance(name, str) and name.strip()
+    ]
+
+
 class DependencyScanner:
     name = "dependencies"
 
@@ -274,7 +283,15 @@ class DependencyScanner:
             texts[f.relpath] = text
             try:
                 parsed = self._parse(name, text)
-            except (ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError):
+            except (
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+                RecursionError,
+                MemoryError,
+                yaml.YAMLError,
+            ):
                 continue  # malformed file: skip, never crash the scan
             if parsed is None:
                 continue
@@ -282,7 +299,7 @@ class DependencyScanner:
             if is_lock:
                 lock_entries.append((f, eco, entries, extra_direct))
             else:
-                for pname, extras, ver in entries:
+                for pname, extras, ver in _clean(entries):
                     n = normalize_name(eco, pname)
                     direct[eco].add(n)
                     manifest_deps.append(Dep(eco, n, ver, True, f, False, extras))
@@ -290,7 +307,7 @@ class DependencyScanner:
         have_manifest = {eco: bool(direct[eco]) for eco in direct}
         for f, eco, entries, extra_direct in lock_entries:
             known = direct[eco] | (extra_direct or set())
-            for pname, extras, ver in entries:
+            for pname, extras, ver in _clean(entries):
                 n = normalize_name(eco, pname)
                 if known:
                     is_direct: bool | None = n in known

@@ -20,6 +20,7 @@ from quantum_scan.scanners.base import SourceFile
 from quantum_scan.walker import read_source
 
 MAX_BYTES = 1_000_000
+_BLANKS = re.compile(r"[ \t]{2,}")
 MAX_LINE = 2000  # longer lines are ignored (minified or generated, and a ReDoS limit)
 
 
@@ -105,7 +106,8 @@ class ConfigScanner:
                 stripped = line.lstrip()
                 if stripped.startswith(("#", "//", ";")) and "quantum-scan" not in stripped:
                     continue  # commented-out setting
-                if pattern.search(line) is None:
+                # Collapse runs of blanks: rules use `\s+` and long runs cost quadratic time.
+                if pattern.search(_BLANKS.sub(" ", line)) is None:
                     continue
                 seen.add((rule.id, number))
                 findings.append(self._finding(rule, file, lines, number, len(findings)))
