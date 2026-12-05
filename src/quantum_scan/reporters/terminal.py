@@ -156,7 +156,7 @@ def _header(result: ScanResult, active: list[Finding], plain: bool) -> Renderabl
         else:
             top.append(f"{value}", style=f"bold {color}")
             top.append("/100  ", style="dim")
-            top.append(f" {letter} ", style=f"bold white on {color}")
+            top.append(f" {letter} ", style=f"bold black on {color}")
             top.append("  ")
         top.append_text(_bar(value, sym, color))
         body = [top, facts, _severity_line(active, sym)]
