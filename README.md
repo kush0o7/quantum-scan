@@ -71,9 +71,9 @@ anyone does.
 | Understands code (imports, aliases, arguments) | ❌ text only | ⚠️ sometimes | ✅ | ✅ | ✅ tree-sitter AST |
 | Same answer every run | ✅ | ❌ | ✅ | ✅ | ✅ deterministic |
 | Reads every file in a large repo | ✅ | ❌ context-limited | ✅ | ✅ | ✅ ~1.5 s / 10k files |
-| Post-quantum rules + fixes included | ❌ | ⚠️ may invent versions | ❌ write your own | ✅ | ✅ sourced, test-checked |
+| Post-quantum rules + fixes included | ❌ | ⚠️ may invent versions | ⚠️ few PQC-specific rules | ✅ | ✅ sourced, test-checked |
 | Code stays on your machine | ✅ | ❌ usually sent to a provider | ✅ | varies | ✅ no network (test-enforced) |
-| Report a bank or auditor can read | ❌ | ❌ | ❌ | ✅ | ✅ HTML + "what to tell your bank" |
+| Report a bank or auditor can read | ❌ | ❌ | ⚠️ developer-focused | ✅ | ✅ HTML + "what to tell your bank" |
 | CI gate + baselines for accepted risk | ❌ | ❌ | ✅ | ✅ | ✅ `--fail-on`, `--baseline` |
 | Cost | free | per-token | free / paid | paid | **free, Apache-2.0** |
 
