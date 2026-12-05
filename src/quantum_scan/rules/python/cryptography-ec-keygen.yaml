@@ -19,9 +19,8 @@ message: >-
   exposed or forged.
 why: >-
   Attackers can record encrypted data today and unlock it later, once quantum
-  computers are strong enough. This is called "harvest now, decrypt later". NIST
-  (the US standards body) plans to deprecate these algorithms after 2030 and
-  disallow them after 2035. This rule cannot tell what the key protects, so treat
+  computers are strong enough. This is called "harvest now, decrypt later". NIST's transition plan (IR 8547) deprecates these algorithms after 2030 and
+  disallows them after 2035. This rule cannot tell what the key protects, so treat
   it as long-lived until you know otherwise.
 fix: |
   Encrypts → ML-KEM-768 · Signs → ML-DSA-65.

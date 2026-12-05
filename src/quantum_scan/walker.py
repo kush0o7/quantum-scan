@@ -53,6 +53,12 @@ IGNORED_DIRS: frozenset[str] = frozenset(
     }
 )
 
+DER_EXTENSIONS = frozenset({".der", ".cer", ".crt", ".cert"})
+LOCKFILE_NAMES = frozenset(
+    {"poetry.lock", "uv.lock", "pipfile.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"}
+)
+LOCKFILE_MAX_SIZE = 20_000_000  # lockfiles are big and are read by the dependency scanner
+
 BINARY_EXTENSIONS: frozenset[str] = frozenset(
     {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tiff", ".ico", ".icns", ".svgz",
@@ -245,7 +251,8 @@ def _consider(
     max_file_size: int,
     result: WalkResult,
 ) -> None:
-    if os.path.splitext(path)[1].lower() in BINARY_EXTENSIONS:
+    ext = os.path.splitext(path)[1].lower()
+    if ext in BINARY_EXTENSIONS:
         result.skip("binary")
         return
     try:
@@ -257,7 +264,10 @@ def _consider(
         result.skip("unreadable")
         return
     try:
-        if info.st_size > max_file_size:
+        limit = (
+            LOCKFILE_MAX_SIZE if os.path.basename(path).lower() in LOCKFILE_NAMES else max_file_size
+        )
+        if info.st_size > max(limit, max_file_size):
             result.skip("too-large")
             return
         head = _read_fd(fd, SNIFF_BYTES)
@@ -266,7 +276,7 @@ def _consider(
         return
     finally:
         os.close(fd)
-    if b"\0" in head:
+    if b"\0" in head and ext not in DER_EXTENSIONS:  # .der/.cer/.crt may be binary certificates
         result.skip("binary")
         return
     result.files.append(

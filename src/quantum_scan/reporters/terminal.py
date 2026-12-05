@@ -27,9 +27,14 @@ from quantum_scan.scope import CHECKED, NOT_CHECKED
 from quantum_scan.scoring import (
     accepted_summary,
     counts_by_severity,
+    dependency_name,
+    dependency_note,
+    dependency_role,
     grade,
+    is_trust_store,
     no_code_message,
     score,
+    scored,
     top_fixes,
 )
 
@@ -46,8 +51,24 @@ _SEVERITY_COLOR = {
     Severity.LOW: "cyan",
     Severity.INFO: "dim",
 }
-_FANCY = {"dot": "·", "arrow": "→", "bullet": "●", "full": "█", "empty": "░", "tick": "✓"}
-_PLAIN = {"dot": "-", "arrow": "->", "bullet": "*", "full": "#", "empty": "-", "tick": "OK"}
+_FANCY = {
+    "dash": "\u2014",
+    "dot": "·",
+    "arrow": "→",
+    "bullet": "●",
+    "full": "█",
+    "empty": "░",
+    "tick": "✓",
+}
+_PLAIN = {
+    "dash": "-",
+    "dot": "-",
+    "arrow": "->",
+    "bullet": "*",
+    "full": "#",
+    "empty": "-",
+    "tick": "OK",
+}
 
 _CONTROL_CHARS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]")
 
@@ -200,6 +221,75 @@ def _fix_groups(active: list[Finding], sym: dict[str, str]) -> list[RenderableTy
     return out
 
 
+MAX_ROWS = 3
+MAX_DIRECT_DEPS = 5
+_GROUP_TITLES = {"config": "Config", "certificate": "Certificates"}
+
+
+def _section(title: str, rows: list[tuple[str, str]], sym: dict[str, str]) -> RenderableType:
+    """A small titled list: 'Config (3)' then up to MAX_ROWS 'what  where' lines."""
+    head = Text.assemble((title, "bold"), (f" ({len(rows)})", "dim"))
+    lines: list[RenderableType] = [head]
+    for what, where in rows[:MAX_ROWS]:
+        lines.append(Padding(Text.assemble(what, (f"  {sym['dot']} {where}", "dim")), (0, 0, 0, 2)))
+    if len(rows) > MAX_ROWS:
+        lines.append(Padding(Text(f"+{len(rows) - MAX_ROWS} more", style="dim"), (0, 0, 0, 2)))
+    return Group(*lines)
+
+
+def _kind_sections(
+    active: list[Finding], sym: dict[str, str], shown: set[str]
+) -> list[RenderableType]:
+    """Config / Certificates lists; rules already listed under 'Fix these first' are skipped."""
+    out: list[RenderableType] = []
+    for kind, title in _GROUP_TITLES.items():
+        items = sorted(
+            (f for f in active if f.kind == kind and f.rule_id not in shown),
+            key=lambda f: (-f.severity.rank, f.location.path),
+        )
+        rows = [
+            (
+                clean(first_sentence(f.title, 46)),
+                shorten(f"{clean(f.location.path)}:{f.location.line}", 30),
+            )
+            for f in items
+        ]
+        if rows:
+            out.append(_section(title, rows, sym))
+    return out
+
+
+def _dependency_section(inventory: list[Finding], sym: dict[str, str]) -> RenderableType | None:
+    """Direct libraries one per line; transitive ones collapse into a single line."""
+    if not inventory:
+        return None
+    direct = [f for f in inventory if dependency_role(f) != "transitive"]
+    transitive = len(inventory) - len(direct)
+    direct.sort(key=lambda f: (not dependency_note(f).startswith("used"), dependency_name(f)))
+    lines: list[RenderableType] = [
+        Text.assemble(("Dependencies", "bold"), (" (inventory, not scored)", "dim"))
+    ]
+    for f in direct[:MAX_DIRECT_DEPS]:
+        name = clean(dependency_name(f))
+        note = shorten(clean(dependency_note(f)), 56)
+        lines.append(Padding(Text.assemble(name, (f"  {sym['dot']} {note}", "dim")), (0, 0, 0, 2)))
+    if len(direct) > MAX_DIRECT_DEPS:
+        extra = len(direct) - MAX_DIRECT_DEPS
+        lines.append(Padding(Text(f"+{extra} more direct", style="dim"), (0, 0, 0, 2)))
+    if transitive:
+        noun = "library" if transitive == 1 else "libraries"
+        lines.append(
+            Padding(
+                Text(
+                    f"+ {transitive} transitive crypto {noun} {sym['dash']} see report",
+                    style="dim",
+                ),
+                (0, 0, 0, 2),
+            )
+        )
+    return Group(*lines)
+
+
 def _notes(console: Console, warnings: list[str]) -> None:
     if not warnings:
         return
@@ -260,7 +350,9 @@ def _render(result: ScanResult, console: Console, report_path: str | None, *, pl
         _notes(console, result.warnings)
         console.print()
         return
-    active = result.active
+    active = scored(result.active)
+    inventory = [f for f in result.active if f.kind == "dependency"]
+    trust_stores = [f for f in result.active if is_trust_store(f)]
     console.print(_header(result, active, plain))
     next_command = None
     if active:
@@ -276,11 +368,30 @@ def _render(result: ScanResult, console: Console, report_path: str | None, *, pl
         if remaining > 0:
             noun = "group" if remaining == 1 else "groups"
             console.print(Text(f"+{remaining} more {noun} in the report", style="dim"))
+    for section in _kind_sections(active, sym, {fix.rule_id for fix in top_fixes(active)}):
+        console.print()
+        console.print(section, width=width)
+    if trust_stores:
+        noun = "file" if len(trust_stores) == 1 else "files"
+        console.print()
+        console.print(
+            Text(
+                f"{len(trust_stores)} trust-store {noun} (public CA certs) {sym['dash']} "
+                "not scored, see report",
+                style="dim",
+            ),
+            width=width,
+        )
+    deps = _dependency_section(inventory, sym)
+    if deps is not None:
+        console.print()
+        console.print(deps, width=width)
     accepted = accepted_summary(result.findings)
     if accepted:
         console.print(Text(f"{accepted} not counted in the score (see the report).", style="dim"))
     console.print()
-    console.print(Text(f"Checked: {CHECKED} {sym['dot']} Not checked: {NOT_CHECKED}", style="dim"))
+    console.print(Text(f"Checked: {CHECKED}", style="dim"))
+    console.print(Text(f"Not checked: {NOT_CHECKED}", style="dim"))
     _footer(console, report_path, plain, next_command)
     _notes(console, result.warnings)
     console.print()

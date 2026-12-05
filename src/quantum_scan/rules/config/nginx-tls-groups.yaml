@@ -1,0 +1,38 @@
+id: cfg.nginx.classical-tls-groups
+title: nginx TLS key exchange limited to classical curves
+languages: [any]
+library: nginx
+severity: high
+confidence: high
+crypto: {algorithm: ECDH, primitive: key-exchange, usage: confidentiality}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - config:
+        files: ["nginx.conf", "**/nginx/**/*.conf", "**/conf.d/*.conf", "**/sites-available/*", "**/sites-enabled/*", "*.nginx"]
+        pattern: '^\s*ssl_ecdh_curve\s+(?!.*(?i:mlkem|kyber))[^;]+;'
+    - config:
+        files: ["nginx.conf", "**/nginx/**/*.conf", "**/conf.d/*.conf", "**/sites-available/*", "**/sites-enabled/*", "*.nginx"]
+        pattern: '^\s*ssl_conf_command\s+(?:-?Groups|-?Curves)\s+(?!.*(?i:mlkem|kyber))\S+'
+message: >-
+  This nginx setting limits TLS key exchange to classical elliptic curves. Traffic
+  recorded today could be decrypted by a future quantum computer.
+why: >-
+  Attackers can record encrypted traffic today and unlock it later, once quantum
+  computers are strong enough ("harvest now, decrypt later"). Hybrid key exchange
+  (X25519MLKEM768) protects against that and is still safe if either half is broken.
+  This setting names only classical groups, so it blocks the hybrid one.
+fix: |
+  Add the hybrid group X25519MLKEM768 first, and keep a classical fallback.
+
+  nginx with OpenSSL 3.5 or newer supports it:
+
+      ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+
+  Or leave `ssl_ecdh_curve` out so OpenSSL uses its own defaults, which include the
+  hybrid group from OpenSSL 3.5. Test with a current browser before rolling out.
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_ecdh_curve
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]

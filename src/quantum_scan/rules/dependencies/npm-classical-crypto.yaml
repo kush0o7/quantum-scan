@@ -1,0 +1,49 @@
+id: dep.npm.classical-crypto-library
+title: Classical public-key crypto library (npm dependency)
+languages: [any]
+library: npm-dependencies
+severity: info
+confidence: high
+crypto: {algorithm: unknown, primitive: unknown, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - package:
+        ecosystem: npm
+        names:
+          - "jsonwebtoken"
+          - "jose"
+          - "node-forge"
+          - "node-rsa"
+          - "jsrsasign"
+          - "elliptic"
+          - "ssh2"
+          - "tweetnacl"
+          - "@noble/curves"
+          - "@noble/secp256k1"
+          - "secp256k1"
+          - "node-jose"
+          - "sshpk"
+message: >-
+  This library can use RSA/ECC — check how you use it. Having it is not a
+  problem by itself: this is an inventory entry, and it does not change your score.
+why: >-
+  A crypto inventory is step one of a post-quantum migration: you cannot replace
+  what you have not found. Where the library is used in your code, quantum-scan
+  reports that use as its own finding, and this entry points to it. Libraries
+  that only arrive as a transitive dependency are usually fixed by upgrading the
+  package that pulls them in.
+fix: |
+  Inventory only: find where this library is used, and plan ML-KEM / ML-DSA there.
+
+  1. Search your code for imports of the library (quantum-scan already lists the
+     ones it recognises as separate findings).
+  2. If it is a direct dependency, note which service uses it and what it protects.
+  3. If it is transitive, check whether the package that pulls it in has a
+     post-quantum release before you plan any change.
+  Node.js 24.7 or newer can generate ML-KEM keys and 24.6 or newer ML-DSA keys (builds with OpenSSL 3.5+).
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://csrc.nist.gov/pubs/fips/204/final
+compliance: [NIST-IR-8547, PCI-DSS-4.0-12.3.3]

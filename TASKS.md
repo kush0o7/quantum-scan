@@ -106,3 +106,10 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 | 4 | PQC library support is immature (no stable ML-KEM/ML-DSA in some languages; no standard PQ JWT algorithms yet) | Fix advice could be wrong or unusable | Researcher cites primary sources; fixes state "hybrid / crypto-agility now, swap when lib X ships"; UNVERIFIED claims never reach users |
 | 5 | Committed-key rule floods results with test fixtures | Noise → uninstall | Downgrade test/fixture/example paths; inline + file ignores |
 | 6 | Grammar wheel missing for some OS/Python combo | `pip install` fails | CI matrix across 3 OSes × 3 Pythons; pin compatible ranges |
+
+## v0.2 reviewer follow-ups (non-blocking)
+- Strip or visibly escape ESC/bidi characters in report.html text (terminal already does).
+- `score()` and MCP counts rely on dependency rules being `severity: info`; filter on `kind` too.
+- Wrap each scanner in `run_scan` so one scanner bug becomes a warning, not a failed scan.
+- `scripts/realworld.py` worker uses `python -I`, which ignores PYTHONPATH: needs quantum-scan installed.
+- `_line_of` in dependencies.py splits the whole file per finding (quadratic on huge manifests).

@@ -15,11 +15,16 @@ from quantum_scan.scoring import (
     SCORE_VERSION,
     accepted_summary,
     counts_by_severity,
+    dependency_name,
+    dependency_note,
+    dependency_role,
     findings_summary,
     grade,
+    is_trust_store,
     meaning,
     no_code_message,
     score,
+    scored,
     top_fixes,
 )
 from quantum_scan.walker import read_bounded
@@ -43,7 +48,7 @@ def _env() -> Environment:
 
 def executive_summary(result: ScanResult) -> list[str]:
     """3-5 plain sentences a compliance manager can forward."""
-    active = result.active
+    active = scored(result.active)
     checked = (
         f"We checked {result.stats.files_checked} files for encryption and digital signatures "
         "(the math that keeps data private and proves who sent it) that future quantum "
@@ -55,8 +60,8 @@ def executive_summary(result: ScanResult) -> list[str]:
         found = f"We found {findings_summary(active)}."
         found = found.replace(", all high-risk.", " (all high-risk).")
     why = (
-        "This matters because the US standards body NIST plans to deprecate (phase out) RSA and "
-        "elliptic-curve encryption after 2030 and disallow it after 2035, and attackers can "
+        "This matters because NIST's transition plan (IR 8547) deprecates (phases out) RSA and "
+        "elliptic-curve encryption after 2030 and disallows it after 2035, and attackers can "
         "record encrypted data today to decrypt it later."
     )
     plan = (
@@ -130,6 +135,53 @@ def group_by_rule(findings: list[Finding]) -> list[tuple[Severity, list[RuleGrou
 
 
 @dataclass(slots=True)
+class Dependency:
+    name: str
+    role: str
+    path: str
+    line: int
+    note: str
+    used: bool
+
+
+SECTION_TITLES = {
+    "code": "Code and keys",
+    "config": "Configuration files",
+    "certificate": "Certificates",
+}
+
+
+def section_groups(
+    active: list[Finding],
+) -> list[tuple[str, list[tuple[Severity, list[RuleGroup]]]]]:
+    """Scored findings split into Code / Configuration / Certificates, empty ones left out."""
+    out = []
+    for kind, title in SECTION_TITLES.items():
+        items = [f for f in active if f.kind == kind]
+        if items:
+            out.append((title, group_by_rule(items)))
+    return out
+
+
+def dependency_rows(active: list[Finding]) -> tuple[list[Dependency], list[Dependency]]:
+    """Inventory split into (direct or unknown, transitive); used-in-code ones first."""
+    rows = [
+        Dependency(
+            name=dependency_name(f),
+            role=dependency_role(f),
+            path=f.location.path,
+            line=f.location.line,
+            note=dependency_note(f),
+            used=dependency_note(f).startswith("used in code"),
+        )
+        for f in active
+        if f.kind == "dependency"
+    ]
+    rows.sort(key=lambda d: (not d.used, d.name))
+    return [d for d in rows if d.role != "transitive"], [d for d in rows if d.role == "transitive"]
+
+
+@dataclass(slots=True)
 class Light:
     color: str  # red | amber | green | grey
     label: str
@@ -140,7 +192,7 @@ def traffic_light(result: ScanResult) -> Light:
     """Red if any high/critical, amber if only medium/low, green if none."""
     if no_code_message(result) is not None:
         return Light("grey", "Nothing checked", "No Python, JavaScript or TypeScript files found.")
-    counts = counts_by_severity(result.active)
+    counts = counts_by_severity(scored(result.active))
     urgent = counts[Severity.CRITICAL] + counts[Severity.HIGH]
     rest = counts[Severity.MEDIUM] + counts[Severity.LOW]
     if urgent:
@@ -166,7 +218,7 @@ def traffic_light(result: ScanResult) -> Light:
 
 def bank_statement(result: ScanResult, scan_date: date) -> list[str]:
     """3-4 honest sentences with this scan's real numbers, scope and date (no promises)."""
-    active = result.active
+    active = scored(result.active)
     counts = counts_by_severity(active)
     folder = Path(result.root).resolve().name or "the project"
     first = (
@@ -179,8 +231,8 @@ def bank_statement(result: ScanResult, scan_date: date) -> list[str]:
         high = counts[Severity.CRITICAL] + counts[Severity.HIGH]
         second = (
             f"It found {len(active)} places in {files} files that use RSA or elliptic-curve "
-            f"cryptography, which NIST plans to deprecate after 2030 ({high} high-risk, "
-            f"{counts[Severity.MEDIUM]} medium, {counts[Severity.LOW]} low)."
+            "cryptography, which NIST's transition plan (IR 8547) deprecates after 2030 "
+            f"({high} high-risk, {counts[Severity.MEDIUM]} medium, {counts[Severity.LOW]} low)."
         )
     else:
         second = (
@@ -235,7 +287,9 @@ def find_git_commit(root: Path) -> str | None:
 def render_html(result: ScanResult, *, today: date | None = None) -> str:
     """Render the full report page as a string."""
     value = score(result.findings)
-    active = result.active
+    active = scored(result.active)
+    direct_deps, transitive_deps = dependency_rows(result.active)
+    trust_stores = [f for f in result.active if is_trust_store(f)]
     context: dict[str, Any] = {
         "folder": Path(result.root).resolve().name or "scanned folder",
         "scanned_path": result.root,
@@ -252,7 +306,10 @@ def render_html(result: ScanResult, *, today: date | None = None) -> str:
         "meaning": meaning(active, result.stats.files_checked),
         "summary": executive_summary(result),
         "fixes": top_fixes(active),
-        "groups": group_by_rule(active),
+        "sections": section_groups(active),
+        "trust_stores": [(f.location.path, f.snippet) for f in trust_stores],
+        "direct_deps": direct_deps,
+        "transitive_deps": transitive_deps,
         "accepted": result.accepted,
         "accepted_summary": accepted_summary(result.findings),
         "warnings": result.warnings,

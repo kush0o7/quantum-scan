@@ -32,14 +32,16 @@ def _pin_platform(monkeypatch: pytest.MonkeyPatch) -> None:
 SNAP = Path(__file__).parent / "snapshots"
 
 
-def _finding(rule: str, path: str, line: int, sev: Severity) -> Finding:
+def _finding(
+    rule: str, path: str, line: int, sev: Severity, kind: str = "code", snippet: str = "x"
+) -> Finding:
     return Finding(
         rule_id=rule,
         title=f"Title of {rule}",
         severity=sev,
         confidence=Confidence.HIGH,
         location=Location(path, line, 0, line, 10),
-        snippet="x",
+        snippet=snippet,
         message="Uses RSA. More.",
         why="why",
         fix="Switch to ML-KEM-768.\n\nsnippet",
@@ -50,6 +52,7 @@ def _finding(rule: str, path: str, line: int, sev: Severity) -> Finding:
         language="python",
         library="x",
         fingerprint=f"{rule}{path}{line}",
+        kind=kind,  # type: ignore[arg-type]
     )
 
 
@@ -91,9 +94,32 @@ def test_snapshot_single() -> None:
     _check("single", _render([_finding("py.a", "k.py", 9, Severity.CRITICAL)]))
 
 
-@pytest.mark.parametrize("name", ["findings", "clean", "single"])
-def test_snapshots_fit_30_lines(name: str) -> None:
-    assert len((SNAP / f"{name}.txt").read_text().splitlines()) <= 30
+def test_snapshot_groups() -> None:
+    def dep(name: str, role: str, used: str = "") -> Finding:
+        snippet = f"{name} 1.0 \u00b7 {role} dependency" + (
+            f" \u00b7 used in code: {used}" if used else ""
+        )
+        return _finding("dep.pypi.x", "requirements.txt", 3, Severity.INFO, "dependency", snippet)
+
+    fs = [
+        _finding("py.a", "app/keys.py", 4, Severity.HIGH),
+        _finding("cfg.ssh.classical-kex", "ops/sshd_config", 12, Severity.MEDIUM, "config"),
+        _finding("cfg.nginx.classical-tls-groups", "nginx.conf", 8, Severity.MEDIUM, "config"),
+        _finding(
+            "any.certificate.classical-key", "certs/ca.pem", 1, Severity.MEDIUM, "certificate"
+        ),
+        dep("cryptography", "direct", "app/keys.py:4"),
+        *[dep(f"lib{i}", "transitive") for i in range(7)],
+    ]
+    _check("groups", _render(fs))
+
+
+@pytest.mark.parametrize(
+    ("name", "limit"), [("findings", 30), ("clean", 30), ("single", 30), ("groups", 34)]
+)
+def test_snapshots_fit_line_budget(name: str, limit: int) -> None:
+    """The summary stays short; the busiest case (code + config + certs + deps) gets 34."""
+    assert len((SNAP / f"{name}.txt").read_text().splitlines()) <= limit
 
 
 @pytest.mark.parametrize(

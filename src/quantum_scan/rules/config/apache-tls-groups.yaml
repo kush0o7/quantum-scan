@@ -1,0 +1,34 @@
+id: cfg.apache.classical-tls-groups
+title: Apache TLS key exchange limited to classical curves
+languages: [any]
+library: apache
+severity: high
+confidence: high
+crypto: {algorithm: ECDH, primitive: key-exchange, usage: confidentiality}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - config:
+        files: ["httpd.conf", "apache2.conf", "ssl.conf", "**/apache2/**/*.conf", "**/httpd/**/*.conf", "**/conf-enabled/*.conf", "**/sites-available/*.conf", "**/sites-enabled/*.conf"]
+        pattern: '^\s*SSLOpenSSLConfCmd\s+(?:Curves|Groups)\s+(?!.*(?i:mlkem|kyber))\S+'
+message: >-
+  This Apache setting limits TLS key exchange to classical elliptic curves. Traffic
+  recorded today could be decrypted by a future quantum computer.
+why: >-
+  Attackers can record encrypted traffic today and unlock it later, once quantum
+  computers are strong enough ("harvest now, decrypt later"). Hybrid key exchange
+  (X25519MLKEM768) protects against that and is still safe if either half is broken.
+  This setting names only classical groups, so it blocks the hybrid one.
+fix: |
+  Add the hybrid group X25519MLKEM768 first, and keep a classical fallback.
+
+  Apache built against OpenSSL 3.5 or newer supports it:
+
+      SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1
+
+  Or remove the line so OpenSSL uses its defaults. Test with a current browser first.
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://httpd.apache.org/docs/current/mod/mod_ssl.html#sslopensslconfcmd
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]

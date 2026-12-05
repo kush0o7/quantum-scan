@@ -9,7 +9,8 @@ Fix these first
    -> Switch to ML-KEM-768.
    k.py:9
 
-Checked: Python, JS/TS, private keys - Not checked: dependencies, TLS, config
+Checked: Python, JS/TS, dependencies, config files, certificates, private keys
+Not checked: live TLS connections, other languages
 
 Full report: quantum-scan-report/report.html
 Next: quantum-scan explain py.a

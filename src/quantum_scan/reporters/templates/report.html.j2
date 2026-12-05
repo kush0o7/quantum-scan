@@ -14,6 +14,11 @@ main { max-width:900px; margin:0 auto; padding:24px 16px 48px; }
 h1 { font-size:1.5rem; margin:0 0 4px; }
 h2 { font-size:1.2rem; margin:32px 0 12px; }
 h3 { font-size:1rem; margin:0 0 6px; }
+h2.section { font-size:1.05rem; margin:24px 0 8px; padding-top:8px; border-top:1px solid var(--line); }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+details { margin-top:10px; }
+summary { cursor:pointer; }
 .muted { color:var(--muted); font-size:.92rem; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:12px 0; }
 .score { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
@@ -100,7 +105,9 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 
 {% if not no_code %}
 <h2>Findings</h2>
-{% if not groups %}<div class="card"><p>No quantum-vulnerable cryptography was found. Nothing to fix.</p></div>{% endif %}
+{% if not sections %}<div class="card"><p>No quantum-vulnerable cryptography was found. Nothing to fix.</p></div>{% endif %}
+{% for title, groups in sections %}
+<h2 class="section">{{ title }}</h2>
 {% for severity, rules in groups %}
 <h3 class="sev-{{ severity.value }}">{{ severity.value|capitalize }}</h3>
 {% for g in rules %}
@@ -121,6 +128,40 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 </article>
 {% endfor %}
 {% endfor %}
+{% endfor %}
+
+{% if trust_stores %}
+<h2 class="section">Trust stores</h2>
+<p class="muted">Bundles of public CA certificates (for example certifi). Listed for your inventory; they do not change the score.</p>
+<div class="card">
+{% for path, note in trust_stores %}<p class="where" style="margin:4px 0">{{ path }} <span class="muted">{{ note }}</span></p>
+{% endfor %}</div>
+{% endif %}
+
+{% if direct_deps or transitive_deps %}
+<h2 class="section">Dependencies</h2>
+<p class="muted">Inventory only: these libraries can use RSA or elliptic-curve cryptography. They do not change the score. Where your code uses one, that use is a finding above.</p>
+<div class="card">
+{% if direct_deps %}
+<table>
+<thead><tr><th>Library</th><th>Declared in</th><th>Note</th></tr></thead>
+<tbody>
+{% for d in direct_deps %}<tr><td>{{ d.name }}{% if d.role == "unknown" %} <span class="muted">(lockfile only)</span>{% endif %}</td><td class="where">{{ d.path }}:{{ d.line }}</td><td>{{ d.note }}</td></tr>
+{% endfor %}</tbody>
+</table>
+{% endif %}
+{% if transitive_deps %}
+<details>
+<summary>+ {{ transitive_deps|length }} transitive crypto {{ "library" if transitive_deps|length == 1 else "libraries" }} (pulled in by other packages)</summary>
+<table>
+<tbody>
+{% for d in transitive_deps %}<tr><td>{{ d.name }}</td><td class="where">{{ d.path }}:{{ d.line }}</td><td>{{ d.note }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</details>
+{% endif %}
+</div>
+{% endif %}
 {% endif %}
 
 {% if accepted %}

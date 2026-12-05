@@ -69,6 +69,47 @@ def counts_by_severity(findings: Iterable[Finding]) -> dict[Severity, int]:
     return counts
 
 
+DEPENDENCY_NOTE = "This library can use RSA/ECC \u2014 check how you use it"
+_USED_IN = " \u00b7 used in code: "
+
+
+TRUST_STORE_RULE = "any.certificate.trust-store"
+
+
+def is_trust_store(finding: Finding) -> bool:
+    return finding.rule_id == TRUST_STORE_RULE
+
+
+def is_inventory(finding: Finding) -> bool:
+    """Listed for information, never scored: dependencies and trust stores."""
+    return finding.kind == "dependency" or is_trust_store(finding)
+
+
+def scored(findings: Iterable[Finding]) -> list[Finding]:
+    """Findings that count toward the score: everything except inventory."""
+    return [f for f in findings if not is_inventory(f)]
+
+
+def dependency_role(finding: Finding) -> str:
+    """'direct', 'transitive' or 'unknown', read from the inventory snippet."""
+    for role in ("direct", "transitive"):
+        if f"{role} dependency" in finding.snippet:
+            return role
+    return "unknown"
+
+
+def dependency_note(finding: Finding) -> str:
+    """Why this library is listed: the code that uses it, or a neutral reminder."""
+    head, sep, used = finding.snippet.partition(_USED_IN)
+    del head
+    return f"used in code: {used}" if sep else DEPENDENCY_NOTE
+
+
+def dependency_name(finding: Finding) -> str:
+    """'cryptography 42.0.1' (the first part of the inventory snippet)."""
+    return finding.snippet.split(" \u00b7 ", 1)[0]
+
+
 def first_line(text: str) -> str:
     """First non-empty line (rule fix text starts with one complete sentence)."""
     for line in text.splitlines():
@@ -81,7 +122,7 @@ def top_fixes(findings: Iterable[Finding], n: int = 3) -> list[TopFix]:
     """Active findings grouped by rule; most severe first, then most places."""
     groups: dict[str, list[Finding]] = {}
     for finding in findings:
-        if finding.is_active:
+        if finding.is_active and not is_inventory(finding):  # inventory is listed apart
             groups.setdefault(finding.rule_id, []).append(finding)
     fixes = [
         TopFix(

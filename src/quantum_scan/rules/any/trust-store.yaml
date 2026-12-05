@@ -1,0 +1,29 @@
+id: any.certificate.trust-store
+title: Trust store (public CA certificates)
+languages: [any]
+library: x509
+severity: info
+confidence: high
+crypto: {algorithm: unknown, primitive: key-material, usage: authentication}
+quantum_exposure: future-forgery
+# Detected by the certificate scanner: a vendored bundle of public CA certificates (for
+# example certifi's cacert.pem). Inventory only: it never changes the score. The clause
+# below is required by the rule format but never matches a code call.
+match:
+  any:
+    - call: certfile.trust-store
+message: >-
+  This file is a bundle of public certificate authority (CA) certificates, a trust store.
+  It is listed for your inventory and does not change your score.
+why: >-
+  Trust stores are copied from the operating system or a library such as certifi, and the
+  certificate authorities, not this project, decide when their keys change. Public CAs cannot
+  issue post-quantum certificates yet. Nothing here is for this project to migrate.
+fix: |
+  Nothing to change today; keep the bundle updated through its source.
+
+  Update it through the OS or the package that ships it, and re-check when that source
+  ships post-quantum roots.
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+compliance: [NIST-IR-8547]

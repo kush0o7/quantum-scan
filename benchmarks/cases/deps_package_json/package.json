@@ -1,0 +1,7 @@
+{
+  "name": "app",
+  "dependencies": {
+    "node-forge": "^1.3.1",
+    "express": "^4"
+  }
+}

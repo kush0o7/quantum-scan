@@ -1,0 +1,6 @@
+lockfileVersion: '9.0'
+packages:
+  jsonwebtoken@9.0.2:
+    resolution: {integrity: sha512-x}
+  express@4.19.0:
+    resolution: {integrity: sha512-y}

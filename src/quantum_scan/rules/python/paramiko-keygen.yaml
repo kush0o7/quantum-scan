@@ -22,7 +22,7 @@ why: >-
   A quantum computer could derive the private key from the public key and then
   impersonate the key's owner. The risk is forgery, not recorded data, so it
   only matters once such a computer exists, but SSH keys often live for years.
-  NIST plans to deprecate RSA and elliptic curves after 2030 and disallow them
+  NIST's transition plan (IR 8547) deprecates RSA and elliptic curves after 2030 and disallows them
   after 2035.
 fix: |
   Plan to move SSH keys to a post-quantum or hybrid algorithm as OpenSSH adds it.
