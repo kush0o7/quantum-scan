@@ -75,8 +75,8 @@ def test_terminal_collapses_trust_stores_to_one_line(tmp_path: Path) -> None:
 
     (tmp_path / "app.py").write_text("x = 1\n")
     (tmp_path / "cacert.pem").write_bytes(pem(25))
-    (tmp_path / "vendor").mkdir()
-    (tmp_path / "vendor" / "ca-bundle.crt").write_bytes(pem(25))
+    (tmp_path / "bundles").mkdir()
+    (tmp_path / "bundles" / "ca-bundle.crt").write_bytes(pem(25))
     result = run_scan(tmp_path)
     buf = io.StringIO()
     render_terminal(result, Console(file=buf, width=80), "r.html", plain=True)
