@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-quantum readiness report: {{ folder }}</title>
+<style>
+:root { --fg:#1d2733; --muted:#5b6775; --bg:#f6f7f9; --card:#fff; --line:#dde2e8; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.55;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main { max-width:900px; margin:0 auto; padding:24px 16px 48px; }
+h1 { font-size:1.5rem; margin:0 0 4px; }
+h2 { font-size:1.2rem; margin:32px 0 12px; }
+h3 { font-size:1rem; margin:0 0 6px; }
+.muted { color:var(--muted); font-size:.92rem; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:12px 0; }
+.score { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.big { font-size:3rem; font-weight:700; line-height:1; }
+.grade { font-size:1.6rem; font-weight:700; border:2px solid currentColor; border-radius:8px; padding:2px 14px; }
+.badge { display:inline-block; font-size:.78rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:.04em; padding:1px 8px; border-radius:4px; border:1.5px solid currentColor; margin-right:6px; }
+.sev-critical { color:#8b0000; } .sev-high { color:#b3261e; } .sev-medium { color:#8a5a00; }
+.sev-low { color:#0b5c8a; } .sev-info { color:#5b6775; }
+.f { border-left:5px solid currentColor; }
+pre { background:#f0f2f5; border:1px solid var(--line); border-radius:6px; padding:10px 12px;
+  overflow-x:auto; white-space:pre-wrap; word-break:break-word; font-size:.86rem; margin:6px 0; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em; }
+button { font:inherit; font-size:.82rem; padding:3px 10px; border:1px solid var(--line);
+  border-radius:5px; background:#fff; cursor:pointer; }
+.where { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9rem; }
+ol.fixes li { margin:6px 0; }
+footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
+</style>
+</head>
+<body>
+<main>
+<header class="card">
+  <h1>Post-quantum readiness report</h1>
+  <p class="muted">{{ folder }} &middot; {{ date }} &middot; {{ files_checked }} files checked</p>
+{% if no_code %}
+  <p><strong>{{ no_code }}</strong></p>
+{% else %}
+  <div class="score">
+    <span class="big">{{ score }}<span class="muted" style="font-size:1.2rem">/100</span></span>
+    <span class="grade">{{ grade }}</span>
+    <span>{{ meaning }}</span>
+  </div>
+{% endif %}
+</header>
+
+{% if not no_code %}
+<h2>Executive summary</h2>
+<div class="card">
+{% for sentence in summary %}<p>{{ sentence }}</p>
+{% endfor %}</div>
+{% endif %}
+
+{% if fixes %}
+<h2>Fix these first</h2>
+<div class="card">
+<ol class="fixes">
+{% for fix in fixes %}<li><span class="badge sev-{{ fix.severity.value }}">{{ fix.severity.value }}</span>
+<strong>{{ fix.title }}</strong> ({{ fix.count }} {{ "place" if fix.count == 1 else "places" }}).
+{{ fix.fix_line }}</li>
+{% endfor %}</ol>
+</div>
+{% endif %}
+
+{% if not no_code %}
+<h2>Findings</h2>
+{% if not groups %}<div class="card"><p>No quantum-vulnerable cryptography was found. Nothing to fix.</p></div>{% endif %}
+{% for severity, rules in groups %}
+<h3 class="sev-{{ severity.value }}">{{ severity.value|capitalize }}</h3>
+{% for g in rules %}
+<article class="card f sev-{{ severity.value }}">
+  <p style="color:var(--fg);margin:0 0 6px"><span class="badge">{{ severity.value }}</span><strong>{{ g.message }}</strong></p>
+  <p class="muted" style="margin:0 0 6px">{{ g.title }} ({{ g.rule_id }}): {{ g.locations|length }} {{ "finding" if g.locations|length == 1 else "findings" }}</p>
+  <div style="color:var(--fg)">
+  <p><strong>Why it matters.</strong> {{ g.why }}</p>
+  <p style="margin-bottom:0"><strong>How to fix it.</strong> <button type="button" class="copy">Copy fix</button></p>
+  <pre class="fix">{{ g.fix }}</pre>
+  <p style="margin-bottom:0"><strong>Where.</strong></p>
+  {% for loc in g.locations %}
+  <p class="where" style="margin:8px 0 0">{{ loc.path }}:{{ loc.line }}</p>
+  <pre>{{ loc.snippet }}</pre>
+  {% endfor %}
+  {% if g.refs %}<p class="muted">Read more: {% for url in g.refs %}<a href="{{ url }}" rel="noopener noreferrer">{{ url }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+</article>
+{% endfor %}
+{% endfor %}
+{% endif %}
+
+{% if accepted %}
+<h2>Accepted risk</h2>
+<p><strong>{{ accepted_summary }}</strong></p>
+<p class="muted">These were marked as accepted. They do not change the score. Each one is listed with the reason.</p>
+{% for f in accepted %}
+<div class="card">
+  <p style="margin:0"><span class="badge sev-{{ f.severity.value }}">{{ f.severity.value }}</span><strong>{{ f.title }}</strong></p>
+  <p class="where" style="margin:4px 0 0">{{ f.location.path }}:{{ f.location.line }} <span class="muted">({{ f.rule_id }})</span></p>
+  <p class="muted" style="margin:4px 0 0">Accepted because: {{ reasons[f.accepted] }}</p>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if warnings %}
+<h2>Scan notes</h2>
+<div class="card muted">
+<ul>
+{% for w in warnings %}<li>{{ w }}</li>
+{% endfor %}</ul>
+</div>
+{% endif %}
+
+<footer class="muted">
+  <p>quantum-scan {{ tool_version }} &middot; rules {{ rules_version }} &middot; score version {{ score_version }}</p>
+  <p>Generated locally; nothing was uploaded.</p>
+</footer>
+</main>
+<script>
+document.querySelectorAll("button.copy").forEach(function (b) {
+  var pre = b.parentElement.nextElementSibling;
+  if (!navigator.clipboard) { b.style.display = "none"; return; }
+  b.addEventListener("click", function () {
+    navigator.clipboard.writeText(pre.textContent).then(function () {
+      b.textContent = "Copied";
+    }, function () { b.textContent = "Select the text and copy it"; });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+cryptography>=48
+PyJWT>=2.8

@@ -45,10 +45,14 @@ packages = ["src/quantum_scan"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+extend-exclude = ["examples"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 ignore = ["S101"]  # asserts are fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"src/quantum_scan/cli.py" = ["B008"]  # typer declares options as argument defaults
 
 [tool.mypy]
 python_version = "3.11"

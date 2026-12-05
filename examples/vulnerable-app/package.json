@@ -1,0 +1,7 @@
+{
+  "name": "acme-pay-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Intentionally vulnerable demo app for quantum-scan. Not for production.",
+  "engines": { "node": ">=24.7" }
+}

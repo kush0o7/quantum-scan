@@ -24,6 +24,12 @@ Then M2–M5 as planned.
 - Python: tuple-unpacking aliasing (`a, b = x, y`), `y = x` aliasing of imports
 - Matcher: CallRef `endswith` match for arg `call:` could match a look-alike local module path
 - Resolver perf on pathological minified files (~1 s for a 500 KB single line): consider skipping *.min.js / very long lines
+- Scans of ≤ 32 candidate files run in-process with no chunk timeout: a hostile regex in a user rule dir can still hang a small scan (trust boundary documented)
+- After a worker crash, retry the chunk file by file (today: counted as "crashed" and warned)
+- `--no-inline-ignore` / `--no-ignore-file` for auditing third-party repos
+- Perf: reviewer saw ~18 s / 10k files with a hit in EVERY file under load; measure the realistic 10k fixture (5% hits) on an idle machine in T5.2 and optimise if > 10 s
+- ScanStats: add files_prefiltered/files_unmatched so scanned + skipped + unmatched == files_seen
+- HTML report filters (CLAUDE.md spec) → M3 T3.3
 - JS/Python: passing a const to an unknown mutating function (`tweak(O)`) still substitutes the literal (static-analysis limit; document)
 
 ## Done
