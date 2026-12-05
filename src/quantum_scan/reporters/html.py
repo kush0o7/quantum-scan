@@ -10,9 +10,11 @@ from typing import Any
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 
 from quantum_scan.models import AcceptedReason, Finding, ScanResult, Severity
+from quantum_scan.scope import CHECKED, NOT_CHECKED
 from quantum_scan.scoring import (
     SCORE_VERSION,
     accepted_summary,
+    counts_by_severity,
     findings_summary,
     grade,
     meaning,
@@ -126,12 +128,113 @@ def group_by_rule(findings: list[Finding]) -> list[tuple[Severity, list[RuleGrou
     return result
 
 
+@dataclass(slots=True)
+class Light:
+    color: str  # red | amber | green | grey
+    label: str
+    sentence: str
+
+
+def traffic_light(result: ScanResult) -> Light:
+    """Red if any high/critical, amber if only medium/low, green if none."""
+    if no_code_message(result) is not None:
+        return Light("grey", "Nothing checked", "No Python, JavaScript or TypeScript files found.")
+    counts = counts_by_severity(result.active)
+    urgent = counts[Severity.CRITICAL] + counts[Severity.HIGH]
+    rest = counts[Severity.MEDIUM] + counts[Severity.LOW]
+    if urgent:
+        noun = "place" if urgent == 1 else "places"
+        return Light(
+            "red",
+            "Act now",
+            f"{urgent} high-risk {noun} use encryption that quantum "
+            "computers are expected to break. Fix these first.",
+        )
+    if rest:
+        noun = "place" if rest == 1 else "places"
+        return Light(
+            "amber",
+            "Plan this year",
+            f"No high-risk findings, but {rest} lower-risk "
+            f"{noun} should be scheduled for migration.",
+        )
+    return Light(
+        "green", "Ready", "No quantum-vulnerable cryptography found in the files we checked."
+    )
+
+
+def bank_statement(result: ScanResult, scan_date: date) -> list[str]:
+    """3-4 honest sentences with this scan's real numbers, scope and date (no promises)."""
+    active = result.active
+    counts = counts_by_severity(active)
+    folder = Path(result.root).resolve().name or "the project"
+    first = (
+        f"On {scan_date.isoformat()} we ran the open-source tool quantum-scan "
+        f"{result.tool_version} on {folder} and checked {result.stats.files_checked} files "
+        f"({CHECKED})."
+    )
+    if active:
+        files = len({f.location.path for f in active})
+        high = counts[Severity.CRITICAL] + counts[Severity.HIGH]
+        second = (
+            f"It found {len(active)} places in {files} files that use RSA or elliptic-curve "
+            f"cryptography, which NIST plans to deprecate after 2030 ({high} high-risk, "
+            f"{counts[Severity.MEDIUM]} medium, {counts[Severity.LOW]} low)."
+        )
+    else:
+        second = (
+            "It found no use of RSA, elliptic-curve or Diffie-Hellman cryptography in those files."
+        )
+    third = f"It did not check: {NOT_CHECKED}."
+    fourth = (
+        "This is an automated code scan, not a full cryptographic audit or a compliance "
+        "certification."
+    )
+    return [first, second, third, fourth]
+
+
+def find_git_commit(root: Path) -> str | None:
+    """Short commit id read straight from .git (no git binary run, nothing executed)."""
+    try:
+        base = root.resolve()
+        for folder in (base, *base.parents[:3]):
+            git = folder / ".git"
+            if git.is_symlink() or not git.is_dir():
+                continue
+            head = (git / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
+            if head.startswith("ref: "):
+                ref = head[5:].strip()
+                if ".." in ref:
+                    return None
+                ref_file = git / ref
+                if ref_file.is_file() and not ref_file.is_symlink():
+                    head = ref_file.read_text(encoding="utf-8", errors="replace").strip()
+                else:
+                    head = ""
+                    for line in (git / "packed-refs").read_text(encoding="utf-8").splitlines():
+                        if line.endswith(" " + ref):
+                            head = line.split(" ", 1)[0]
+            commit = head[:40]
+            if len(commit) >= 7 and all(c in "0123456789abcdef" for c in commit):
+                return commit[:10]
+            return None
+    except (OSError, ValueError):
+        return None
+    return None
+
+
 def render_html(result: ScanResult, *, today: date | None = None) -> str:
     """Render the full report page as a string."""
     value = score(result.findings)
     active = result.active
     context: dict[str, Any] = {
         "folder": Path(result.root).resolve().name or "scanned folder",
+        "scanned_path": result.root,
+        "git_commit": find_git_commit(Path(result.root)),
+        "light": traffic_light(result),
+        "bank": bank_statement(result, today or date.today()),
+        "checked": CHECKED,
+        "not_checked": NOT_CHECKED,
         "date": (today or date.today()).isoformat(),
         "files_checked": result.stats.files_checked,
         "no_code": no_code_message(result),

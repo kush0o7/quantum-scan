@@ -31,14 +31,33 @@ button { font:inherit; font-size:.82rem; padding:3px 10px; border:1px solid var(
   border-radius:5px; background:#fff; cursor:pointer; }
 .where { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9rem; }
 ol.fixes li { margin:6px 0; }
+.light { display:flex; align-items:center; gap:14px; border-radius:8px; padding:14px 20px; margin:12px 0; color:#fff; }
+.light .dot { width:22px; height:22px; border-radius:50%; background:#fff; opacity:.9; flex:none; }
+.light strong { font-size:1.3rem; display:block; }
+.light-red { background:#b3261e; } .light-amber { background:#8a5a00; } .light-green { background:#1e6b34; } .light-grey { background:#5b6775; }
+.bank { border-left:5px solid #0b5c8a; }
+.toolbar { display:flex; gap:8px; justify-content:flex-end; margin-bottom:8px; }
 footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
+@media print {
+  body { background:#fff; font-size:11pt; }
+  main { max-width:none; padding:0; }
+  button, .toolbar { display:none !important; }
+  .card, .light { break-inside:avoid; border-color:#999; }
+  .light { color:#000; background:#fff !important; border:2px solid #000; }
+  .light .dot { background:#000; }
+  a { color:inherit; text-decoration:none; }
+  pre { white-space:pre-wrap; }
+}
 </style>
 </head>
 <body>
 <main>
+<div class="toolbar"><button type="button" id="print">Save as PDF</button></div>
 <header class="card">
   <h1>Post-quantum readiness report</h1>
-  <p class="muted">{{ folder }} &middot; {{ date }} &middot; {{ files_checked }} files checked</p>
+  <p class="muted">quantum-scan {{ tool_version }} &middot; scanned {{ date }} &middot; {{ files_checked }} files checked<br>
+  Path: <code>{{ scanned_path }}</code>{% if git_commit %} &middot; Commit: <code>{{ git_commit }}</code>{% endif %}<br>
+  Checked: {{ checked }} &middot; Not checked: {{ not_checked }}</p>
 {% if no_code %}
   <p><strong>{{ no_code }}</strong></p>
 {% else %}
@@ -50,7 +69,18 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 {% endif %}
 </header>
 
+<div class="light light-{{ light.color }}" role="status">
+  <span class="dot"></span>
+  <div><strong>{{ light.label }}</strong>{{ light.sentence }}</div>
+</div>
+
 {% if not no_code %}
+<h2>What to tell your bank</h2>
+<div class="card bank">
+  <div id="bank-text">{% for sentence in bank %}{{ sentence }} {% endfor %}</div>
+  <p style="margin-bottom:0"><button type="button" id="copy-bank">Copy</button></p>
+</div>
+
 <h2>Executive summary</h2>
 <div class="card">
 {% for sentence in summary %}<p>{{ sentence }}</p>
@@ -130,6 +160,18 @@ document.querySelectorAll("button.copy").forEach(function (b) {
     }, function () { b.textContent = "Select the text and copy it"; });
   });
 });
+document.getElementById("print").addEventListener("click", function () { window.print(); });
+(function () {
+  var b = document.getElementById("copy-bank");
+  var box = document.getElementById("bank-text");
+  if (!b || !box) { return; }
+  if (!navigator.clipboard) { b.style.display = "none"; return; }
+  b.addEventListener("click", function () {
+    navigator.clipboard.writeText(box.textContent.trim()).then(function () {
+      b.textContent = "Copied";
+    }, function () { b.textContent = "Select the text and copy it"; });
+  });
+})();
 </script>
 </body>
 </html>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from pathlib import Path
 
 from reporter_helpers import make
 
@@ -85,7 +86,7 @@ def test_content_and_privacy() -> None:
         "2035",
     ):
         assert text in page
-    assert "/some/where" not in page
+    assert "Path: <code>/some/where/my-app</code>" in page  # path as given, by design
 
 
 def test_zero_findings() -> None:
@@ -151,3 +152,35 @@ def test_one_card_per_rule_lists_every_location() -> None:
 def test_accepted_header_counts_by_reason() -> None:
     page = render_html(result([make(accepted=True), make(line=2, accepted=True)]))
     assert "2 accepted-risk findings (2 baseline)" in page
+
+
+def test_traffic_light_red_for_high() -> None:
+    page = render_html(result([make()]))
+    assert "light-red" in page and "Act now" in page
+
+
+def test_traffic_light_green_for_clean() -> None:
+    page = render_html(result([]))
+    assert "light-green" in page and "Ready" in page
+
+
+def test_bank_box_print_and_scope() -> None:
+    page = render_html(result([make()]))
+    assert "What to tell your bank" in page
+    assert 'id="copy-bank"' in page
+    assert "Save as PDF" in page and "window.print()" in page
+    assert "@media print" in page
+    assert "Not checked:" in page
+    assert "not a full cryptographic audit" in page
+
+
+def test_git_commit_read_without_running_git(tmp_path: Path) -> None:
+    from quantum_scan.reporters.html import find_git_commit
+
+    git = tmp_path / ".git"
+    (git / "refs" / "heads").mkdir(parents=True)
+    (git / "HEAD").write_text("ref: refs/heads/main\n")
+    (git / "refs" / "heads" / "main").write_text("0123456789abcdef0123456789abcdef01234567\n")
+    assert find_git_commit(tmp_path) == "0123456789"
+    (git / "HEAD").write_text("ref: ../../etc/passwd\n")
+    assert find_git_commit(tmp_path) is None
