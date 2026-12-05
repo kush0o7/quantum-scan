@@ -1,6 +1,6 @@
 """Render docs/assets/social-preview.png (1280x640) with headless Chrome.
 
-    .venv/bin/python scripts/make_social_preview.py [a|b|c]     # which logo to use
+.venv/bin/python scripts/make_social_preview.py [a|b|c]     # which logo to use
 """
 
 from __future__ import annotations
@@ -46,10 +46,18 @@ def main() -> None:
         page = Path(tmp) / "social.html"
         page.write_text(html, encoding="utf-8")
         out = ASSETS / "social-preview.png"
-        subprocess.run(
-            [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-             "--window-size=1280,640", f"--screenshot={out}", f"file://{page}"],
-            check=True, capture_output=True,
+        subprocess.run(  # noqa: S603 - fixed Chrome path and our own page
+            [
+                CHROME,
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                "--window-size=1280,640",
+                f"--screenshot={out}",
+                f"file://{page}",
+            ],
+            check=True,
+            capture_output=True,
         )
     print(f"wrote {out}")
 
