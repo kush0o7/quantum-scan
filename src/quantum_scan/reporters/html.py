@@ -137,7 +137,7 @@ def render_html(result: ScanResult, *, today: date | None = None) -> str:
         "no_code": no_code_message(result),
         "score": value,
         "grade": grade(value),
-        "meaning": meaning(value).capitalize(),
+        "meaning": meaning(active, result.stats.files_checked),
         "summary": executive_summary(result),
         "fixes": top_fixes(active),
         "groups": group_by_rule(active),

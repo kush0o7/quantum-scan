@@ -1,4 +1,9 @@
-"""Short coloured terminal summary. Never prints snippets (keeps secrets out of CI logs)."""
+"""Terminal summary: rich panel on a real terminal, plain ASCII when piped or NO_COLOR.
+
+Never prints code snippets (keeps secrets out of CI logs). Everything that comes from the
+scanned repository (paths, titles, messages) is untrusted: it is printed through
+`rich.text.Text` after control characters are made visible, never through rich markup.
+"""
 
 from __future__ import annotations
 
@@ -7,44 +12,55 @@ import re
 import shlex
 import sys
 
-from rich.console import Console
+from rich import box
+from rich.console import Console, Group, RenderableType
 from rich.markup import escape as _rich_escape
+from rich.padding import Padding
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
 
+from quantum_scan import __version__
 from quantum_scan.models import Finding, ScanResult, Severity
+from quantum_scan.scope import CHECKED, NOT_CHECKED
 from quantum_scan.scoring import (
     accepted_summary,
-    findings_summary,
+    counts_by_severity,
     grade,
-    meaning,
     no_code_message,
     score,
     top_fixes,
 )
 
-MAX_ROWS = 15
 MAX_NOTES = 5
-_STYLE = {
+MAX_LOCATIONS = 3
+BAR_WIDTH = 20
+_GRADE_COLOR = {"A": "green", "B": "green", "C": "yellow", "D": "red", "F": "red"}
+_SEVERITY_COLOR = {
     Severity.CRITICAL: "bold red",
     Severity.HIGH: "red",
     Severity.MEDIUM: "yellow",
     Severity.LOW: "cyan",
     Severity.INFO: "dim",
 }
-_GRADE_STYLE = {"A": "green", "B": "green", "C": "yellow", "D": "red", "F": "bold red"}
+_FANCY = {"dot": "·", "arrow": "→", "bullet": "●", "full": "█", "empty": "░", "tick": "✓"}
+_PLAIN = {"dot": "-", "arrow": "->", "bullet": "*", "full": "#", "empty": "-", "tick": "OK"}
+
+_CONTROL_CHARS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]")
 
 
-_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+def clean(text: str) -> str:
+    """Show control and bidi characters as visible `\\x1b`-style text.
+
+    File names come from the repository being scanned, so they are untrusted: an ESC byte
+    in a name could clear the screen or fake a hyperlink.
+    """
+    return _CONTROL_CHARS.sub(lambda m: f"\\x{ord(m.group()):02x}", text)
 
 
 def escape(text: str) -> str:
-    """Make scanned text safe to print: no rich markup, no terminal control codes.
-
-    File names come from the repository being scanned, so they are untrusted: an ESC byte
-    in a name could clear the screen or fake a hyperlink. Control and bidi characters are
-    shown as visible `\\x1b`-style text instead.
-    """
-    visible = _CONTROL_CHARS.sub(lambda m: f"\\x{ord(m.group()):02x}", text)
-    return _rich_escape(visible)
+    """`clean` plus rich-markup escaping, for the few places that still use markup."""
+    return _rich_escape(clean(text))
 
 
 def open_command(report_path: str, platform: str | None = None) -> str:
@@ -67,30 +83,107 @@ def first_sentence(text: str, limit: int = 80) -> str:
     return sentence
 
 
-def _clip(text: str, width: int, *, keep_end: bool = False) -> str:
-    if len(text) <= width:
-        return text
-    return "…" + text[-(width - 1) :] if keep_end else text[: width - 1] + "…"
+def _places(count: int) -> str:
+    return "1 place" if count == 1 else f"{count} places"
 
 
-def _details(console: Console, findings: list[Finding]) -> None:
-    """Compact table, built by hand so rows never wrap and never end in spaces."""
-    ordered = sorted(findings, key=lambda f: (-f.severity.rank, f.location.path, f.location.line))
-    rows = [(f.severity, f"{f.location.path}:{f.location.line}", f.message) for f in ordered]
-    shown = rows[:MAX_ROWS]
-    risk_w = max(len("Risk"), *(len(sev.value) for sev, _, _ in shown))
-    where_w = min(max(len("Where"), *(len(w) for _, w, _ in shown)), max(20, console.width // 2))
-    what_w = max(10, console.width - risk_w - where_w - 4)
-    console.print(f"[bold]{'Risk':<{risk_w}}  {'Where':<{where_w}}  What[/]")
-    for sev, where, message in shown:
-        console.print(
-            f"[{_STYLE[sev]}]{sev.value:<{risk_w}}[/]  "
-            f"{escape(_clip(where, where_w, keep_end=True).ljust(where_w))}  "
-            f"{escape(_clip(first_sentence(message, what_w), what_w))}",
-            soft_wrap=True,
-        )
-    if len(ordered) > MAX_ROWS:
-        console.print(f"…and {len(ordered) - MAX_ROWS} more in the report.", style="dim")
+def _files_with_findings(findings: list[Finding]) -> int:
+    return len({f.location.path for f in findings})
+
+
+def _facts_line(result: ScanResult, active: list[Finding], dot: str) -> str:
+    seconds = f"{result.stats.duration_seconds:.1f}s"
+    checked = f"{result.stats.files_checked} files checked"
+    if not active:
+        return f"0 findings {dot} {checked} {dot} {seconds}"
+    noun = "finding" if len(active) == 1 else "findings"
+    files = _files_with_findings(active)
+    in_files = f"in {files} file" + ("" if files == 1 else "s")
+    return f"{len(active)} {noun} {in_files} {dot} {checked} {dot} {seconds}"
+
+
+def _bar(value: int, sym: dict[str, str], color: str) -> Text:
+    filled = round(value / 100 * BAR_WIDTH)
+    bar = Text()
+    bar.append(sym["full"] * filled, style=color)
+    bar.append(sym["empty"] * (BAR_WIDTH - filled), style="dim")
+    return bar
+
+
+def _severity_line(active: list[Finding], sym: dict[str, str]) -> Text:
+    counts = counts_by_severity(active)
+    shown = [
+        s
+        for s in (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW)
+        if s is not Severity.CRITICAL or counts[s]
+    ]
+    line = Text()
+    for i, severity in enumerate(shown):
+        if i:
+            line.append("  ")
+        line.append(f"{sym['bullet']} ", style=_SEVERITY_COLOR[severity])
+        line.append(f"{counts[severity]} {severity.value}")
+    return line
+
+
+def _header(result: ScanResult, active: list[Finding], plain: bool) -> RenderableType:
+    sym = _PLAIN if plain else _FANCY
+    value = score(result.findings)
+    letter = grade(value)
+    color = _GRADE_COLOR[letter]
+    facts = Text(_facts_line(result, active, sym["dot"]), style="dim")
+    top = Text()
+    if not active:
+        top.append(f"{value}/100  {letter} {sym['tick']}  ", style=f"bold {color}")
+        top.append("No quantum-vulnerable crypto found", style=f"bold {color}")
+        body: list[RenderableType] = [top, facts]
+    else:
+        if plain:
+            top.append("Post-quantum readiness: ")
+            top.append(f"{value}/100 ({letter})  ", style=f"bold {color}")
+        else:
+            top.append(f"{value}", style=f"bold {color}")
+            top.append("/100  ", style="dim")
+            top.append(f" {letter} ", style=f"bold white on {color}")
+            top.append("  ")
+        top.append_text(_bar(value, sym, color))
+        body = [top, facts, _severity_line(active, sym)]
+    if plain:
+        return Group(Text(f"quantum-scan v{__version__}", style="bold"), *body)
+    return Panel(
+        Group(*body),
+        title=f"[bold]quantum-scan[/] [dim]v{__version__}[/]",
+        title_align="left",
+        box=box.ROUNDED,
+        expand=False,
+        padding=(0, 2),
+    )
+
+
+def _fix_groups(active: list[Finding], sym: dict[str, str]) -> list[RenderableType]:
+    by_rule: dict[str, list[Finding]] = {}
+    for finding in sorted(active, key=lambda f: (f.location.path, f.location.line)):
+        by_rule.setdefault(finding.rule_id, []).append(finding)
+    fixes = top_fixes(active)
+    out: list[RenderableType] = []
+    for fix in fixes:
+        title = Table.grid(expand=True)
+        title.add_column(ratio=1)
+        title.add_column(justify="right", no_wrap=True)
+        label = Text(f"{fix.severity.value.upper()} {sym['dot']} {_places(fix.count)}")
+        label.stylize(_SEVERITY_COLOR[fix.severity])
+        title.add_row(Text(clean(fix.title), style="bold"), label)
+        step = Table.grid(padding=(0, 1))
+        step.add_column(no_wrap=True)
+        step.add_column(ratio=1)
+        step.add_row(Text(sym["arrow"], style="cyan"), Text(clean(fix.fix_line)))
+        places = [f"{clean(f.location.path)}:{f.location.line}" for f in by_rule[fix.rule_id]]
+        shown = places[:MAX_LOCATIONS]
+        if len(places) > MAX_LOCATIONS:
+            shown.append(f"+{len(places) - MAX_LOCATIONS} more")
+        where = Text(f" {sym['dot']} ".join(shown), style="dim")
+        out.append(Group(title, Padding(step, (0, 0, 0, 0)), Padding(where, (0, 0, 0, 2))))
+    return out
 
 
 def _notes(console: Console, warnings: list[str]) -> None:
@@ -98,58 +191,63 @@ def _notes(console: Console, warnings: list[str]) -> None:
         return
     console.print()
     for warning in warnings[:MAX_NOTES]:
-        console.print(f"[yellow]Note:[/] {escape(warning)}", soft_wrap=True)
+        console.print(Text.assemble(("Note: ", "yellow"), clean(warning)), soft_wrap=True)
     if len(warnings) > MAX_NOTES:
-        console.print(f"[yellow]…and {len(warnings) - MAX_NOTES} more.[/]")
+        console.print(Text(f"...and {len(warnings) - MAX_NOTES} more.", style="yellow"))
 
 
-def _report_lines(console: Console, report_path: str | None) -> None:
-    if report_path:
-        console.print(f"\nFull report: {escape(report_path)}", soft_wrap=True)
-        console.print(f"Open it:     {escape(open_command(report_path))}", soft_wrap=True)
+def _footer(console: Console, report_path: str | None, plain: bool) -> None:
+    if not report_path:
+        return
+    command = open_command(report_path)
+    console.print()
+    if plain:
+        console.print(Text(f"Full report: {clean(report_path)}"), soft_wrap=True)
+        console.print(Text(f"Next: {clean(command)}"), soft_wrap=True)
+    else:
+        console.print(
+            Text.assemble("📄 ", ("Full report  ", "bold"), clean(report_path)), soft_wrap=True
+        )
+        console.print(
+            Text.assemble("💡 ", ("Next         ", "bold"), clean(command)), soft_wrap=True
+        )
 
 
-def render_terminal(result: ScanResult, console: Console, report_path: str | None = None) -> None:
-    """Print the summary. `report_path` is shown as given (relative if possible)."""
+def render_terminal(
+    result: ScanResult,
+    console: Console,
+    report_path: str | None = None,
+    *,
+    plain: bool = False,
+) -> None:
+    """Print the summary (<= 30 lines). `report_path` is shown as given."""
+    plain = plain or not console.is_terminal or console.no_color
+    sym = _PLAIN if plain else _FANCY
+    console.print()
     empty = no_code_message(result)
     if empty is not None:
-        console.print()
-        console.print(f"[yellow]{escape(empty)}[/]", soft_wrap=True)
-        _report_lines(console, report_path)
+        console.print(Text(clean(empty), style="yellow"), soft_wrap=True)
+        _footer(console, report_path, plain)
         _notes(console, result.warnings)
         console.print()
         return
-    value = score(result.findings)
-    letter = grade(value)
     active = result.active
-    console.print()
-    console.print(
-        f"Post-quantum readiness: [{_GRADE_STYLE[letter]}]{value}/100 ({letter})[/] "
-        f"— {meaning(value)}",
-        soft_wrap=True,
-    )
-    if not active:
-        console.print(
-            f"[green]No quantum-vulnerable cryptography found[/] in {result.stats.files_checked} "
-            "files. Nothing to fix."
-        )
-    else:
-        console.print(f"[bold]{escape(findings_summary(active))}[/]")
-        console.print()
-        console.print("[bold]Fix these first:[/]")
-        for i, fix in enumerate(top_fixes(active), start=1):
-            places = "1 place" if fix.count == 1 else f"{fix.count} places"
-            console.print(
-                f" {i}. [{_STYLE[fix.severity]}]{escape(fix.title)}[/] ({places})", soft_wrap=True
-            )
-            console.print(f"    {escape(fix.fix_line)}", soft_wrap=True, style="dim")
-    accepted = accepted_summary(result.findings)
-    if accepted:
-        console.print(f"\n{accepted} not counted in the score (see the report).")
-    _report_lines(console, report_path)
+    console.print(_header(result, active, plain))
     if active:
         console.print()
-        _details(console, active)
+        console.print(Text("Fix these first", style="bold"))
+        for group in _fix_groups(active, sym):
+            console.print(group)
+        remaining = len({f.rule_id for f in active}) - len(top_fixes(active))
+        if remaining > 0:
+            noun = "group" if remaining == 1 else "groups"
+            console.print(Text(f"+{remaining} more {noun} in the report", style="dim"))
+    accepted = accepted_summary(result.findings)
+    if accepted:
+        console.print(Text(f"{accepted} not counted in the score (see the report).", style="dim"))
+    console.print()
+    console.print(Text(f"Checked: {CHECKED} {sym['dot']} Not checked: {NOT_CHECKED}", style="dim"))
+    _footer(console, report_path, plain)
     _notes(console, result.warnings)
     console.print()
 

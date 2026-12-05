@@ -1,0 +1,19 @@
+
+quantum-scan v0.1.0.dev0
+Post-quantum readiness: 41/100 (D)  ########------------
+5 findings in 5 files - 13 files checked - 0.4s
+* 4 high  * 1 medium  * 0 low
+
+Fix these first
+Title of py.a                                                    HIGH - 4 places
+-> Switch to ML-KEM-768.                                                        
+  f0.py:1 - f1.py:2 - f2.py:3 - +1 more                                         
+Title of js.b                                                   MEDIUM - 1 place
+-> Switch to ML-KEM-768.                                                        
+  web/s.js:6                                                                    
+
+Checked: Python, JS/TS, private keys - Not checked: dependencies, TLS, config
+
+Full report: quantum-scan-report/report.html
+Next: open quantum-scan-report/report.html
+

@@ -97,17 +97,17 @@ def top_fixes(findings: Iterable[Finding], n: int = 3) -> list[TopFix]:
     return fixes[:n]
 
 
-def meaning(value: int) -> str:
-    """One plain-English sentence for a score (shared by the terminal and the report)."""
-    if value >= 100:
-        return "we found no quantum-vulnerable encryption."
-    if value >= 90:
-        return "only a few places use encryption that future quantum computers can break."
-    if value >= 75:
-        return "some code uses encryption that future quantum computers can break."
-    if value >= 50:
-        return "a fair amount of code uses encryption that future quantum computers can break."
-    return "much of this code uses encryption that future quantum computers can break."
+def meaning(findings: list[Finding], files_checked: int) -> str:
+    """One factual sentence (counts, no adjectives) shared by the terminal and the report."""
+    if not findings:
+        return f"We found no quantum-vulnerable cryptography in {files_checked} files checked."
+    files = len({f.location.path for f in findings})
+    noun = "place" if len(findings) == 1 else "places"
+    fnoun = "file" if files == 1 else "files"
+    return (
+        f"We found {len(findings)} {noun} in {files} {fnoun} that use encryption "
+        "future quantum computers could break."
+    )
 
 
 _REASON_LABEL = {"inline": "inline", "ignore-file": "ignore file", "baseline": "baseline"}

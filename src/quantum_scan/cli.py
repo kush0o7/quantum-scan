@@ -219,6 +219,9 @@ def scan(
     write_baseline_to: Path | None = typer.Option(
         None, "--write-baseline", help="Save today's findings as a baseline file."
     ),
+    plain: bool = typer.Option(
+        False, "--plain", help="Plain ASCII output (also used when piped or NO_COLOR is set)."
+    ),
 ) -> None:
     formats = _parse_formats(format)
     limit = _parse_fail_on(fail_on)
@@ -243,7 +246,7 @@ def scan(
     except OSError as exc:
         raise _write_failed(out, exc) from exc
 
-    render_terminal(result, console, _display_path(report))
+    render_terminal(result, console, _display_path(report), plain=plain)
     if write_baseline_to is not None:
         console.print(f"Baseline saved to {escape(str(write_baseline_to))}.", soft_wrap=True)
     if any(f != "html" for f in formats):

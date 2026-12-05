@@ -109,10 +109,9 @@ def test_clean_folder_is_happy(cwd: Path) -> None:
     (cwd / "ok.py").write_text("x = 1\n", encoding="utf-8")
     result = runner.invoke(app, [])
     assert result.exit_code == 0
-    assert "100/100 (A)" in result.output
-    assert "Checked" not in result.output
-    assert "in 1 files" in result.output
-    assert "Nothing to fix" in result.output
+    assert "100/100" in result.output
+    assert "No quantum-vulnerable crypto found" in result.output
+    assert "1 files checked" in result.output
 
 
 def test_help_fits_one_screen() -> None:
@@ -166,7 +165,9 @@ def test_only_markdown_shows_no_score(cwd: Path) -> None:
 
 
 def test_count_line(project: Path) -> None:
-    assert "1 finding, all high-risk" in runner.invoke(app, ["scan", "proj"]).output
+    out = runner.invoke(app, ["scan", "proj"]).output
+    assert "1 finding in 1 file" in out
+    assert "* 1 high" in out
 
 
 def test_bad_fail_on_says_what_to_do(project: Path) -> None:
@@ -175,9 +176,9 @@ def test_bad_fail_on_says_what_to_do(project: Path) -> None:
     assert "What to do: Use one of: critical, high, medium, low." in result.output
 
 
-def test_details_have_no_trailing_spaces(project: Path) -> None:
+def test_summary_fits_30_lines(project: Path) -> None:
     result = runner.invoke(app, ["scan", "proj"])
-    assert all(line == line.rstrip() for line in result.output.splitlines())
+    assert len(result.output.splitlines()) <= 30
 
 
 def test_help_mentions_more_options() -> None:
