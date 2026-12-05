@@ -55,8 +55,17 @@ Dependency rules (scanners/dependencies.py) use `package` clauses instead of `ca
 
         - package: {ecosystem: pypi, names: [cryptography, "pyjwt[crypto]", rsa]}
 
-They have no `args`/`capture`/`query`. Severity `info` means "inventory": shown in reports,
-never counted in the score (ADR 0008).
+They have no `args`/`capture`/`query`. Severity `info` means "inventory": shown in
+reports, never counted in the score (ADR 0008).
+
+Config rules (scanners/config.py) use `config` clauses; each match is one finding at its line:
+
+        - config:
+            files: ["sshd_config", "**/sshd_config.d/*.conf"]
+            pattern: '^\\s*KexAlgorithms\\s+(?![+^-])(?!.*(?:mlkem|sntrup))'
+            when_file: "(?i)optional regex the whole file must contain"
+
+Matching is per line, so a "without X" condition is a negative lookahead in `pattern`.
 
 Call patterns:
 - `call` is an exact canonical name, or a glob where `*` matches any characters
@@ -117,9 +126,25 @@ class PackageMatch:
 
 
 @dataclass(frozen=True, slots=True)
-class MatchClause:
-    """Exactly one of `call` (canonical-name match), `query` (raw tree-sitter) or `package`."""
+class ConfigMatch:
+    """A config clause: `pattern` matches a line of a file whose path matches one of `files`.
 
+    `files` are globs on the scan-relative POSIX path: `*` stays inside one folder, `**/` spans
+    folders, and a glob with no `/` matches the file name in any folder. `when_file` (optional)
+    is a regex the whole file must also contain, e.g. to tell cert-manager YAML from other YAML.
+    """
+
+    files: tuple[str, ...]
+    pattern: str
+    when_file: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MatchClause:
+    """Exactly one of `call` (canonical-name match), `query` (raw tree-sitter), `package`
+    (dependency) or `config` (config-file line)."""
+
+    config: ConfigMatch | None = None
     package: PackageMatch | None = None
     call: str | None = None
     args: tuple[ArgConstraint, ...] = ()
@@ -148,9 +173,13 @@ class Rule:
     source_file: str = ""  # path of the YAML file, for error messages
 
     @property
-    def kind(self) -> Literal["code", "dependency"]:
+    def kind(self) -> Literal["code", "dependency", "config"]:
         """Which scanner runs this rule (all clauses of a rule are of one kind)."""
-        return "dependency" if any(c.package is not None for c in self.match) else "code"
+        if any(c.package is not None for c in self.match):
+            return "dependency"
+        if any(c.config is not None for c in self.match):
+            return "config"
+        return "code"
 
     def prefilter_tokens(self) -> frozenset[str]:
         """Strings at least one of which must appear in a file for this rule to apply.

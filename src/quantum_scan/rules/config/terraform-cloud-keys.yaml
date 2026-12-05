@@ -1,0 +1,46 @@
+id: cfg.terraform.cloud-key-algorithm
+title: Terraform creates an RSA or elliptic-curve cloud key or certificate
+languages: [any]
+library: terraform
+severity: medium
+confidence: high
+crypto: {algorithm: unknown, primitive: keygen, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - config:
+        files: ["**/*.tf"]
+        pattern: '^\s*customer_master_key_spec\s*=\s*"(?:RSA_\d+|ECC_[A-Za-z0-9_]+)"'
+    - config:
+        files: ["**/*.tf"]
+        pattern: '^\s*key_algorithm\s*=\s*"(?:RSA_\d+|EC_prime\d+v1|EC_secp\d+r1)"'
+        when_file: 'aws_acm_certificate'
+    - config:
+        files: ["**/*.tf"]
+        pattern: '^\s*algorithm\s*=\s*"(?:RSA_[A-Z0-9_]+|EC_SIGN_[A-Z0-9_]+)"'
+        when_file: 'google_kms_crypto_key'
+    - config:
+        files: ["**/*.tf"]
+        pattern: '^\s*key_type\s*=\s*"(?:RSA|RSA-HSM|EC|EC-HSM)"'
+        when_file: 'azurerm_key_vault_key'
+message: >-
+  This Terraform resource creates a cloud key or certificate that uses RSA or elliptic
+  curves. A future quantum computer could break both. Cloud providers do not offer
+  post-quantum asymmetric keys everywhere yet, so check what yours supports.
+why: >-
+  Keys in a KMS or key vault often protect data or sign things for years. This rule
+  cannot tell which, so treat it as long-lived. NIST's transition plan (IR 8547)
+  deprecates RSA and elliptic curves after 2030.
+fix: |
+  Check your provider's post-quantum options, and keep key types easy to change.
+
+  1. List what each key protects (encryption, signing, TLS) and how long it lives.
+  2. Ask your cloud provider which post-quantum key types are available in your region.
+  3. Put the algorithm in a variable so a change is one line:
+
+         customer_master_key_spec = var.kms_key_spec   # was hard-coded RSA_2048
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]

@@ -1,0 +1,36 @@
+id: cfg.ssh.classical-kex
+title: SSH key exchange without a post-quantum hybrid
+languages: [any]
+library: openssh
+severity: high
+confidence: high
+crypto: {algorithm: ECDH, primitive: key-exchange, usage: confidentiality}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - config:
+        files: ["sshd_config", "ssh_config", "**/sshd_config.d/*.conf", "**/ssh_config.d/*.conf"]
+        pattern: '^\s*KexAlgorithms\s+(?![+^-])(?!.*(?i:mlkem|sntrup))\S+'
+message: >-
+  This SSH setting replaces the default key exchange list with classical algorithms
+  only. SSH sessions recorded today could be decrypted by a future quantum computer.
+why: >-
+  Attackers can record encrypted traffic today and unlock it later, once quantum
+  computers are strong enough ("harvest now, decrypt later"). Hybrid key exchange
+  (X25519MLKEM768) protects against that and is still safe if either half is broken.
+  This setting names only classical groups, so it blocks the hybrid one.
+fix: |
+  Put a post-quantum hybrid first, or stop overriding the defaults.
+
+  Modern OpenSSH (9.0 and newer) already prefers a hybrid by default. If you must set the
+  list, keep it:
+
+      KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256
+
+  (mlkem768x25519-sha256 needs OpenSSH 9.9 or newer; older versions use sntrup761x25519-sha512.)
+  A line that starts with + or - changes the defaults and is not flagged.
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://www.openssh.com/pq.html
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]

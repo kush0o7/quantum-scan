@@ -28,6 +28,7 @@ from quantum_scan.models import (
 from quantum_scan.rule import (
     ArgConstraint,
     Capture,
+    ConfigMatch,
     Language,
     MatchClause,
     PackageMatch,
@@ -58,7 +59,7 @@ _RULE_KEYS = {
 }
 _REQUIRED_KEYS = _RULE_KEYS - {"exclude_if_file_matches"}
 _CRYPTO_KEYS = {"algorithm", "primitive", "usage"}
-_CLAUSE_KEYS = {"call", "args", "capture", "query", "prefilter", "package"}
+_CLAUSE_KEYS = {"call", "args", "capture", "query", "prefilter", "package", "config"}
 _ARG_KEYS = {"name", "position", "path", "equals", "one_of", "regex", "call", "if_missing"}
 _VALUE_KEYS = ("equals", "one_of", "regex", "call")
 _CAPTURE_KEYS = {"name", "position", "path"}
@@ -313,6 +314,33 @@ def _check_package_clause(c: _Checker, where: str, data: Mapping[Any, Any]) -> M
     )
 
 
+def _check_config_clause(c: _Checker, where: str, data: Mapping[Any, Any]) -> MatchClause | None:
+    before = len(c.errors)
+    extra = sorted(set(data) - {"config"})
+    if extra:
+        c.err(where, f"mixes 'config' with {extra}", "a config clause stands alone")
+    spec = c.mapping(f"{where}.config", data["config"])
+    if spec is None:
+        return None
+    c.unknown_keys(f"{where}.config", spec, {"files", "pattern", "when_file"})
+    files = c.str_list(f"{where}.config.files", spec.get("files")) if "files" in spec else None
+    if not files:
+        c.err(f"{where}.config.files", "is missing or empty", "list file globs, e.g. [sshd_config]")
+    pattern = c.text(f"{where}.config.pattern", spec["pattern"]) if "pattern" in spec else None
+    if pattern is None:
+        c.err(f"{where}.config.pattern", "is missing", "add a regex that matches one line")
+    else:
+        c.regex(f"{where}.config.pattern", pattern)
+    when_file = None
+    if "when_file" in spec:
+        when_file = c.text(f"{where}.config.when_file", spec["when_file"])
+        if when_file is not None:
+            c.regex(f"{where}.config.when_file", when_file)
+    if len(c.errors) > before or not files or pattern is None:
+        return None
+    return MatchClause(config=ConfigMatch(tuple(files), pattern, when_file))
+
+
 def _check_clause(c: _Checker, where: str, raw: Any) -> MatchClause | None:
     data = c.mapping(where, raw)
     if data is None:
@@ -322,6 +350,8 @@ def _check_clause(c: _Checker, where: str, raw: Any) -> MatchClause | None:
     has_call, has_query, has_package = "call" in data, "query" in data, "package" in data
     if has_package:
         return _check_package_clause(c, where, data)
+    if "config" in data:
+        return _check_config_clause(c, where, data)
     if has_call == has_query:
         c.err(where, "must have exactly one of 'call', 'query' or 'package'", "keep only one")
     call = c.text(f"{where}.call", data["call"]) if has_call else None

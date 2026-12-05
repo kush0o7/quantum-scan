@@ -33,3 +33,17 @@ deps_package_json_lookalike/package.json: []
 deps_package_lock/package-lock.json: dep.npm.classical-crypto-library
 deps_pnpm_lock/pnpm-lock.yaml: dep.npm.classical-crypto-library
 deps_yarn_lock/yarn.lock: dep.npm.classical-crypto-library
+cfg_nginx/nginx.conf: cfg.nginx.classical-tls-groups
+cfg_nginx_lookalike/nginx.conf: []
+cfg_apache/httpd.conf: cfg.apache.classical-tls-groups
+cfg_apache_lookalike/httpd.conf: []
+cfg_ssh_kex/sshd_config: cfg.ssh.classical-kex
+cfg_ssh_kex_lookalike/sshd_config: []
+cfg_ssh_hostkeys/sshd_config: cfg.ssh.classical-host-keys
+cfg_ssh_hostkeys_lookalike/sshd_config: []
+cfg_certmanager/certificate.yaml: cfg.k8s.certificate-key-algorithm
+cfg_certmanager_lookalike/other.yaml: []
+cfg_terraform/main.tf: cfg.terraform.cloud-key-algorithm
+cfg_terraform_lookalike/main.tf: []
+cfg_env/.env.example: cfg.env.jwt-asymmetric-algorithm
+cfg_env_lookalike/.env.sample: []

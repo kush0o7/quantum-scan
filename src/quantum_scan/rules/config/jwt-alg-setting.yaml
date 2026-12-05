@@ -1,0 +1,35 @@
+id: cfg.env.jwt-asymmetric-algorithm
+title: JWT signing algorithm set to RSA, ECDSA or RSA-PSS in config
+languages: [any]
+library: jwt-config
+severity: medium
+confidence: medium
+crypto: {algorithm: unknown, primitive: sign, usage: authentication}
+quantum_exposure: future-forgery
+match:
+  any:
+    - config:
+        files: [".env", ".env.*", "*.env", "**/config/*.yml", "**/config/*.yaml", "**/config/*.json", "**/config/*.toml", "**/config/*.properties", "application*.yml", "application*.yaml", "application*.properties", "appsettings*.json"]
+        pattern: '(?i)^\s*["'']?(?:JWT_?(?:SIGNING_?)?ALG(?:ORITHM)?|jwt\.(?:signing\.)?alg(?:orithm)?)["'']?\s*[=:]\s*["'']?(?:RS|ES|PS)(?:256|384|512)\b'
+message: >-
+  A config file sets the JWT signing algorithm to RSA or ECDSA. A future quantum
+  computer could forge these signatures. This rule cannot tell how long the key lives.
+why: >-
+  A quantum computer could work out the private key from the public key and then create
+  tokens that look genuine. The risk is forgery, not recorded data, so it only matters once
+  such a computer exists. Keys that live for years matter most. NIST's transition plan
+  (IR 8547) deprecates RSA and elliptic curves after 2030.
+fix: |
+  Keep the JWT algorithm in config, as you do, and plan a switch to ML-DSA.
+
+  ML-DSA for JOSE/COSE is a standard (RFC 9964, May 2026). Most JWT libraries do not
+  support it yet, so for now:
+
+  1. Keep a list of every service that signs or verifies tokens, and who owns the keys.
+  2. Plan a key rotation path so old and new keys can both verify for a while.
+  3. Switch the algorithm here when your JWT library ships ML-DSA.
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://www.rfc-editor.org/info/rfc9964
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]

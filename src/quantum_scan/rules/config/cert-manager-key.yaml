@@ -1,0 +1,39 @@
+id: cfg.k8s.certificate-key-algorithm
+title: Kubernetes certificate requests an RSA or ECDSA key
+languages: [any]
+library: cert-manager
+severity: medium
+confidence: high
+crypto: {algorithm: unknown, primitive: keygen, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+match:
+  any:
+    - config:
+        files: ["**/*.yaml", "**/*.yml"]
+        pattern: '^\s*algorithm:\s*["'']?(?:RSA|ECDSA)["'']?\s*(?:#.*)?$'
+        when_file: 'cert-manager\.io/'
+message: >-
+  This cert-manager Certificate asks for an RSA or ECDSA private key. A future quantum
+  computer could break both. Certificate authorities do not issue post-quantum
+  certificates yet, so this is mostly for tracking.
+why: >-
+  Certificate keys prove identity, so the risk is forgery rather than recorded data.
+  Public certificate authorities cannot issue post-quantum certificates yet. NIST's
+  transition plan (IR 8547) deprecates RSA and elliptic curves after 2030, so plan
+  short-lived certificates and an easy way to change key type.
+fix: |
+  Keep the key algorithm a setting you can change, and prefer short-lived certificates.
+
+  cert-manager rotates keys on renewal, so a short `duration` lets you move quickly
+  once post-quantum certificates are available:
+
+      spec:
+        duration: 2160h
+        privateKey:
+          algorithm: ECDSA   # classical for now; change here when PQ certificates exist
+          rotationPolicy: Always
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/final
+  - https://csrc.nist.gov/pubs/fips/203/final
+  - https://cert-manager.io/docs/reference/api-docs/
+compliance: [NIST-IR-8547, CNSA-2.0, PCI-DSS-4.0-12.3.3]
