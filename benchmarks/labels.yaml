@@ -50,3 +50,6 @@ cfg_env_lookalike/.env.sample: []
 certs_rsa/ca.pem: any.certificate.classical-key
 certs_ec/client.crt: any.certificate.classical-key
 certs_lookalike/notes.md: []
+trust_store_bundle/roots.pem: any.certificate.trust-store
+trust_store_named/certifi/cacert.pem: any.certificate.trust-store
+trust_store_chain/server-chain.pem: any.certificate.classical-key

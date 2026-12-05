@@ -130,6 +130,14 @@ footer { margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
 {% endfor %}
 {% endfor %}
 
+{% if trust_stores %}
+<h2 class="section">Trust stores</h2>
+<p class="muted">Bundles of public CA certificates (for example certifi). Listed for your inventory; they do not change the score.</p>
+<div class="card">
+{% for path, note in trust_stores %}<p class="where" style="margin:4px 0">{{ path }} <span class="muted">{{ note }}</span></p>
+{% endfor %}</div>
+{% endif %}
+
 {% if direct_deps or transitive_deps %}
 <h2 class="section">Dependencies</h2>
 <p class="muted">Inventory only: these libraries can use RSA or elliptic-curve cryptography. They do not change the score. Where your code uses one, that use is a finding above.</p>

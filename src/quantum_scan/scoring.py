@@ -73,9 +73,21 @@ DEPENDENCY_NOTE = "This library can use RSA/ECC \u2014 check how you use it"
 _USED_IN = " \u00b7 used in code: "
 
 
+TRUST_STORE_RULE = "any.certificate.trust-store"
+
+
+def is_trust_store(finding: Finding) -> bool:
+    return finding.rule_id == TRUST_STORE_RULE
+
+
+def is_inventory(finding: Finding) -> bool:
+    """Listed for information, never scored: dependencies and trust stores."""
+    return finding.kind == "dependency" or is_trust_store(finding)
+
+
 def scored(findings: Iterable[Finding]) -> list[Finding]:
-    """Findings that count toward the score: everything except dependency inventory."""
-    return [f for f in findings if f.kind != "dependency"]
+    """Findings that count toward the score: everything except inventory."""
+    return [f for f in findings if not is_inventory(f)]
 
 
 def dependency_role(finding: Finding) -> str:
@@ -110,7 +122,7 @@ def top_fixes(findings: Iterable[Finding], n: int = 3) -> list[TopFix]:
     """Active findings grouped by rule; most severe first, then most places."""
     groups: dict[str, list[Finding]] = {}
     for finding in findings:
-        if finding.is_active and finding.kind != "dependency":  # inventory is listed apart
+        if finding.is_active and not is_inventory(finding):  # inventory is listed apart
             groups.setdefault(finding.rule_id, []).append(finding)
     fixes = [
         TopFix(

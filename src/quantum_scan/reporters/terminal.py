@@ -31,8 +31,10 @@ from quantum_scan.scoring import (
     dependency_note,
     dependency_role,
     grade,
+    is_trust_store,
     no_code_message,
     score,
+    scored,
     top_fixes,
 )
 
@@ -348,8 +350,9 @@ def _render(result: ScanResult, console: Console, report_path: str | None, *, pl
         _notes(console, result.warnings)
         console.print()
         return
-    active = [f for f in result.active if f.kind != "dependency"]
+    active = scored(result.active)
     inventory = [f for f in result.active if f.kind == "dependency"]
+    trust_stores = [f for f in result.active if is_trust_store(f)]
     console.print(_header(result, active, plain))
     next_command = None
     if active:
@@ -368,6 +371,17 @@ def _render(result: ScanResult, console: Console, report_path: str | None, *, pl
     for section in _kind_sections(active, sym, {fix.rule_id for fix in top_fixes(active)}):
         console.print()
         console.print(section, width=width)
+    if trust_stores:
+        noun = "file" if len(trust_stores) == 1 else "files"
+        console.print()
+        console.print(
+            Text(
+                f"{len(trust_stores)} trust-store {noun} (public CA certs) {sym['dash']} "
+                "not scored, see report",
+                style="dim",
+            ),
+            width=width,
+        )
     deps = _dependency_section(inventory, sym)
     if deps is not None:
         console.print()

@@ -22,6 +22,27 @@ from quantum_scan.scanners.base import SourceFile
 from quantum_scan.walker import read_source
 
 RULE_ID = "any.certificate.classical-key"
+TRUST_STORE_RULE_ID = "any.certificate.trust-store"
+TRUST_STORE_MIN_CERTS = 21  # more than 20 certificates in one file: a bundle, not a deployment
+_TRUST_NAME = re.compile(
+    r"^(cacerts?|ca[-_]?bundles?|ca[-_]certificates?|curl-ca-bundle|tls-ca-bundle|roots?"
+    r"|trusted[-_]roots?|ca-root-nss|cert[-_]?bundle)(\.[a-z0-9]+)?\.(pem|crt|cer|cert)$",
+    re.IGNORECASE,
+)
+_TRUST_DIRS = frozenset({"certifi", "ca-certificates", "truststore", "truststores", "trust-store"})
+_TRUST_PATHS = ("etc/ssl/certs/", "pki/tls/certs/", "usr/share/ca-certificates/")
+
+
+def is_trust_store(relpath: str, cert_count: int) -> bool:
+    """A vendored CA bundle: well-known name or folder, or a file with over 20 certificates."""
+    if cert_count >= TRUST_STORE_MIN_CERTS:
+        return True
+    path = PurePosixPath(relpath.lower())
+    if _TRUST_NAME.match(path.name) or any(part in _TRUST_DIRS for part in path.parts[:-1]):
+        return True
+    return any(marker in "/" + relpath.lower() for marker in _TRUST_PATHS)
+
+
 MAX_BYTES = 256 * 1024
 MAX_CERTS_PER_FILE = 50
 CERT_EXTENSIONS = frozenset({".pem", ".crt", ".cer", ".cert", ".der"})
@@ -244,6 +265,7 @@ class CertificateScanner:
 
     def __init__(self, rules: Sequence[Rule], *, now: datetime | None = None) -> None:
         self.rule = next((r for r in rules if r.id == RULE_ID), None)
+        self.trust_rule = next((r for r in rules if r.id == TRUST_STORE_RULE_ID), None)
         self.now = now or datetime.now(UTC)
 
     def scan(self, files: Sequence[SourceFile]) -> list[Finding]:
@@ -259,9 +281,36 @@ class CertificateScanner:
             data = read_source(file, MAX_BYTES)
             if data is None:
                 continue
-            for index, (info, line) in enumerate(certificates_in(data, file.relpath)):
+            found = certificates_in(data, file.relpath)
+            if found and self.trust_rule and is_trust_store(file.relpath, len(found)):
+                out.append(self._trust_store(self.trust_rule, file, len(found), found[0][1]))
+                continue
+            for index, (info, line) in enumerate(found):
                 out.append(self._finding(self.rule, file, info, line, index))
         return out
+
+    @staticmethod
+    def _trust_store(rule: Rule, file: SourceFile, count: int, line: int) -> Finding:
+        shown = f"{count}+" if count >= MAX_CERTS_PER_FILE else str(count)
+        return Finding(
+            rule_id=rule.id,
+            title=rule.title,
+            severity=Severity.INFO,
+            confidence=rule.confidence,
+            location=Location(file.relpath, line, 0, line, 0),
+            snippet=f"trust store (public CA certs): {shown} certificates",
+            message=rule.message,
+            why=rule.why,
+            fix=rule.fix,
+            references=rule.references,
+            compliance=rule.compliance,
+            crypto=CryptoInfo("unknown", "key-material", "authentication"),
+            risk=RiskContext(quantum_exposure=rule.quantum_exposure, path_kind=file.path_kind),
+            language="any",
+            library=rule.library,
+            fingerprint=hashlib.sha256(f"{rule.id}\0{file.relpath}".encode()).hexdigest()[:32],
+            kind="certificate",
+        )
 
     def _finding(
         self, rule: Rule, file: SourceFile, info: CertInfo, line: int, index: int

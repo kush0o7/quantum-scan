@@ -20,6 +20,7 @@ from quantum_scan.scoring import (
     dependency_role,
     findings_summary,
     grade,
+    is_trust_store,
     meaning,
     no_code_message,
     score,
@@ -288,6 +289,7 @@ def render_html(result: ScanResult, *, today: date | None = None) -> str:
     value = score(result.findings)
     active = scored(result.active)
     direct_deps, transitive_deps = dependency_rows(result.active)
+    trust_stores = [f for f in result.active if is_trust_store(f)]
     context: dict[str, Any] = {
         "folder": Path(result.root).resolve().name or "scanned folder",
         "scanned_path": result.root,
@@ -305,6 +307,7 @@ def render_html(result: ScanResult, *, today: date | None = None) -> str:
         "summary": executive_summary(result),
         "fixes": top_fixes(active),
         "sections": section_groups(active),
+        "trust_stores": [(f.location.path, f.snippet) for f in trust_stores],
         "direct_deps": direct_deps,
         "transitive_deps": transitive_deps,
         "accepted": result.accepted,
