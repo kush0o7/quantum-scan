@@ -4,20 +4,17 @@ Free, open-source CLI + CI tool that finds quantum-vulnerable cryptography (RSA,
 in code and infrastructure, ranks risk, suggests post-quantum fixes (ML-KEM / ML-DSA,
 hybrid where appropriate), and produces an audit-ready report.
 
-## How this session works
-- **The main session is the manager.** Plan, delegate to the subagents in `.claude/agents/`,
-  integrate, and decide. Wear three hats: CEO (positioning, users, scope), CTO
-  (architecture, bets, quality bar, risk), Principal Engineer (design, code, correctness).
-- Invoking the team: if `.claude/agents/*` aren't registered as agent types (session
-  started outside this folder), spawn a `general-purpose` agent with `model: sonnet` whose
-  prompt is "Act as the agent defined in .claude/agents/<role>.md (read it first)" + task.
-- Workflow per task: `researcher` brief (if domain knowledge needed) → `engineer` →
-  `reviewer` (+ `security-auditor` for engine/IO/report changes) → loop until PASS → commit.
-- End of every milestone: `ux-tester` pass; fix all FAIL issues; 3–5 line
-  update to the user (done / next / risks).
-- Never mark a task done without PASS + green checks (ruff, mypy, pytest, benchmark).
-- Keep `TASKS.md` live (todo/doing/done). Log measured metrics in `PROGRESS.md`.
-- Commit locally after every finished task. **Never push.**
+## How this session works (LEAN MODE, since 2026-12-05)
+- Work inline. No subagents per task. ONE reviewer subagent pass at the end of a release
+  only (`.claude/agents/reviewer.md`; the other role files stay for later use).
+- Updates to the user: ≤ 5 lines. No long reports, no re-pasting code. Read only the files
+  you need; don't re-read files you just wrote.
+- Hardening is proportional: block only on crashes, hangs, secret leaks. Log the rest in
+  TASKS.md follow-ups.
+- Commit after each item. **Never push
+  without asking.** Ask before creating the GitHub repo, pushing, or publishing to PyPI.
+- Never mark an item done without green checks (ruff, mypy, pytest, benchmark once it exists).
+- Keep `TASKS.md` live. Log measured metrics in `PROGRESS.md`.
 
 ## Mission & users (CEO)
 Mission: make post-quantum readiness free, fast, trustworthy and effortless for every team.
