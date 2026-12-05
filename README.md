@@ -69,7 +69,19 @@ Cursor (`~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project):
 }
 ```
 
-<!-- TODO: add docs/assets/claude-code-demo.gif here (recording steps: docs/claude-code-demo.md) -->
+**Example** (illustrative; numbers are from the bundled `examples/vulnerable-app`):
+
+```text
+$ claude mcp add quantum-scan -- quantum-scan mcp
+
+> Is this repo quantum-safe?
+
+● quantum-scan - scan(path: ".")
+
+  Not yet: it scores 41/100 (grade D), with 5 findings in 5 files (4 high, 1 medium).
+  Fix first: RSA key generation in payments_api/keys.py and web/server.js (use ML-KEM-768
+  to encrypt, ML-DSA-65 to sign). Then make the JWT algorithm in payments_api/auth.py configurable.
+```
 
 Tools: `scan(path)` (score, grade, counts, top fixes, findings with redacted snippets) and
 `explain(rule_id)`. Read-only and local: it writes nothing and uses no network.
