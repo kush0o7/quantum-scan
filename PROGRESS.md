@@ -30,3 +30,6 @@
 - Benchmark: 20 hand-written cases, P 1.00 / R 1.00 (self-graded; real-world precision deferred to v0.2). 10k-file scan 1.5 s. 534 tests, ruff + mypy clean.
 - Reviewer pass: 1 blocker (hang reading hostile `.git/HEAD`), 2 majors (legacy encrypted PEM missed, MCP errors swallowed): all fixed.
 - Release checklist: bump version to 0.1.0, regenerate `docs/assets/terminal.svg`, then ask before GitHub push / PyPI.
+
+### 2026-12-05 — v0.1.0 released
+- PyPI quantum-scan 0.1.0 (Trusted Publishing); GitHub release v0.1.0; CI green on 3 OS x 3 Python; sample report on GitHub Pages; demo GIF in README.

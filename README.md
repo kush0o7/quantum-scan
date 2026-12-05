@@ -40,8 +40,8 @@ paste into a bank's security questionnaire.
 | JavaScript / TypeScript | RSA and EC/ECDH keys (`node:crypto`), JWTs signed with RS/ES/PS (`jsonwebtoken`, `jose`) |
 | Any file | Private keys committed to the repository (location and a short fingerprint only; the key is never shown) |
 
-Each finding says what it is, why it matters (NIST plans to deprecate RSA and elliptic curves
-after 2030 and disallow them after 2035), and how to move to ML-KEM or ML-DSA. Code already
+Each finding says what it is, why it matters (NIST's transition plan, IR 8547, deprecates RSA and
+elliptic curves after 2030 and disallows them after 2035), and how to move to ML-KEM or ML-DSA. Code already
 using post-quantum or hybrid algorithms is not flagged.
 
 **Not checked in v0.1:** dependencies, TLS settings, config files. The report says so.
