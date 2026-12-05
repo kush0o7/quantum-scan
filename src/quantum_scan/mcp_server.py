@@ -85,7 +85,8 @@ def scan(path: str) -> dict[str, Any]:
     or customer's post-quantum questionnaire. Returns a 0-100 score with letter grade,
     counts by severity, the top fixes, and each finding (rule id, file, line, redacted
     snippet). Checks Python, JavaScript/TypeScript, declared dependencies (inventory only) and
-    committed private keys; it does not check TLS or config files. Read-only, runs locally, no network.
+    committed private keys; it does not check TLS or config files. Read-only, runs locally,
+    no network.
 
     Args:
         path: Absolute or relative path of the folder (or file) to scan.
