@@ -38,3 +38,9 @@ def test_fix_text_starts_with_one_complete_sentence() -> None:
         assert lines[0].endswith("."), rule.id
         assert len(lines[0]) <= 100, rule.id
         assert lines[1] == "", rule.id
+
+
+def test_signing_rules_never_recommend_ml_kem() -> None:
+    for rule in load_rules():
+        if rule.crypto.primitive == "sign":
+            assert "ML-KEM" not in rule.fix, rule.id

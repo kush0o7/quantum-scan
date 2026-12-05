@@ -7,6 +7,7 @@ scanned repository (paths, titles, messages) is untrusted: it is printed through
 
 from __future__ import annotations
 
+import io
 import os
 import re
 import shlex
@@ -35,6 +36,8 @@ from quantum_scan.scoring import (
 MAX_NOTES = 5
 MAX_LOCATIONS = 3
 BAR_WIDTH = 20
+WIDTH = 80
+MAX_PATH = 40
 _GRADE_COLOR = {"A": "green", "B": "green", "C": "yellow", "D": "red", "F": "red"}
 _SEVERITY_COLOR = {
     Severity.CRITICAL: "bold red",
@@ -81,6 +84,15 @@ def first_sentence(text: str, limit: int = 80) -> str:
     if len(sentence) > limit:
         sentence = sentence[: limit - 1].rstrip() + "…"
     return sentence
+
+
+def shorten(path: str, limit: int = MAX_PATH) -> str:
+    """Middle-truncate a long `path:line` so the start (folder) and end (file) stay visible."""
+    if len(path) <= limit:
+        return path
+    keep = limit - 1
+    head = keep // 3
+    return path[:head] + "…" + path[-(keep - head) :]
 
 
 def _places(count: int) -> str:
@@ -155,7 +167,7 @@ def _header(result: ScanResult, active: list[Finding], plain: bool) -> Renderabl
         title=f"[bold]quantum-scan[/] [dim]v{__version__}[/]",
         title_align="left",
         box=box.ROUNDED,
-        expand=False,
+        width=WIDTH,
         padding=(0, 2),
     )
 
@@ -164,25 +176,27 @@ def _fix_groups(active: list[Finding], sym: dict[str, str]) -> list[RenderableTy
     by_rule: dict[str, list[Finding]] = {}
     for finding in sorted(active, key=lambda f: (f.location.path, f.location.line)):
         by_rule.setdefault(finding.rule_id, []).append(finding)
-    fixes = top_fixes(active)
     out: list[RenderableType] = []
-    for fix in fixes:
-        title = Table.grid(expand=True)
-        title.add_column(ratio=1)
-        title.add_column(justify="right", no_wrap=True)
+    for number, fix in enumerate(top_fixes(active), start=1):
+        head = Table.grid(expand=True)
+        head.add_column(no_wrap=True)
+        head.add_column(ratio=1)
+        head.add_column(justify="right", no_wrap=True)
         label = Text(f"{fix.severity.value.upper()} {sym['dot']} {_places(fix.count)}")
         label.stylize(_SEVERITY_COLOR[fix.severity])
-        title.add_row(Text(clean(fix.title), style="bold"), label)
+        head.add_row(Text(f"{number}  ", style="bold"), Text(clean(fix.title), style="bold"), label)
         step = Table.grid(padding=(0, 1))
         step.add_column(no_wrap=True)
         step.add_column(ratio=1)
         step.add_row(Text(sym["arrow"], style="cyan"), Text(clean(fix.fix_line)))
-        places = [f"{clean(f.location.path)}:{f.location.line}" for f in by_rule[fix.rule_id]]
+        places = [
+            shorten(f"{clean(f.location.path)}:{f.location.line}") for f in by_rule[fix.rule_id]
+        ]
         shown = places[:MAX_LOCATIONS]
         if len(places) > MAX_LOCATIONS:
             shown.append(f"+{len(places) - MAX_LOCATIONS} more")
         where = Text(f" {sym['dot']} ".join(shown), style="dim")
-        out.append(Group(title, Padding(step, (0, 0, 0, 0)), Padding(where, (0, 0, 0, 2))))
+        out.append(Group(head, Padding(step, (0, 0, 0, 3)), Padding(where, (0, 0, 0, 3))))
     return out
 
 
@@ -196,20 +210,22 @@ def _notes(console: Console, warnings: list[str]) -> None:
         console.print(Text(f"...and {len(warnings) - MAX_NOTES} more.", style="yellow"))
 
 
-def _footer(console: Console, report_path: str | None, plain: bool) -> None:
+def _footer(
+    console: Console, report_path: str | None, plain: bool, next_command: str | None
+) -> None:
     if not report_path:
         return
-    command = open_command(report_path)
+    next_command = next_command or open_command(report_path)
     console.print()
     if plain:
         console.print(Text(f"Full report: {clean(report_path)}"), soft_wrap=True)
-        console.print(Text(f"Next: {clean(command)}"), soft_wrap=True)
+        console.print(Text(f"Next: {clean(next_command)}"), soft_wrap=True)
     else:
         console.print(
             Text.assemble("📄 ", ("Full report  ", "bold"), clean(report_path)), soft_wrap=True
         )
         console.print(
-            Text.assemble("💡 ", ("Next         ", "bold"), clean(command)), soft_wrap=True
+            Text.assemble("💡 ", ("Next         ", "bold"), clean(next_command)), soft_wrap=True
         )
 
 
@@ -222,23 +238,41 @@ def render_terminal(
 ) -> None:
     """Print the summary (<= 30 lines). `report_path` is shown as given."""
     plain = plain or not console.is_terminal or console.no_color
+    if plain:
+        # Plain output has no styling, so render it off-screen and drop trailing spaces.
+        inner = Console(width=min(console.width, WIDTH), file=io.StringIO(), force_terminal=False)
+        _render(result, inner, report_path, plain=True)
+        text = inner.file.getvalue()  # type: ignore[attr-defined]
+        for line in text.split("\n")[:-1]:
+            console.print(Text(line.rstrip()), soft_wrap=True, highlight=False)
+        return
+    _render(result, console, report_path, plain=False)
+
+
+def _render(result: ScanResult, console: Console, report_path: str | None, *, plain: bool) -> None:
     sym = _PLAIN if plain else _FANCY
+    width = min(console.width, WIDTH)
     console.print()
     empty = no_code_message(result)
     if empty is not None:
         console.print(Text(clean(empty), style="yellow"), soft_wrap=True)
-        _footer(console, report_path, plain)
+        _footer(console, report_path, plain, None)
         _notes(console, result.warnings)
         console.print()
         return
     active = result.active
     console.print(_header(result, active, plain))
+    next_command = None
     if active:
         console.print()
         console.print(Text("Fix these first", style="bold"))
-        for group in _fix_groups(active, sym):
-            console.print(group)
-        remaining = len({f.rule_id for f in active}) - len(top_fixes(active))
+        fixes = top_fixes(active)
+        for i, group in enumerate(_fix_groups(active, sym)):
+            if i:
+                console.print()
+            console.print(group, width=width)
+        next_command = f"quantum-scan explain {fixes[0].rule_id}"
+        remaining = len({f.rule_id for f in active}) - len(fixes)
         if remaining > 0:
             noun = "group" if remaining == 1 else "groups"
             console.print(Text(f"+{remaining} more {noun} in the report", style="dim"))
@@ -247,7 +281,7 @@ def render_terminal(
         console.print(Text(f"{accepted} not counted in the score (see the report).", style="dim"))
     console.print()
     console.print(Text(f"Checked: {CHECKED} {sym['dot']} Not checked: {NOT_CHECKED}", style="dim"))
-    _footer(console, report_path, plain)
+    _footer(console, report_path, plain, next_command)
     _notes(console, result.warnings)
     console.print()
 

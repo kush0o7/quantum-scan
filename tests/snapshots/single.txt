@@ -5,12 +5,12 @@ Post-quantum readiness: 61/100 (C)  ############--------
 * 1 critical  * 0 high  * 0 medium  * 0 low
 
 Fix these first
-Title of py.a                                                 CRITICAL - 1 place
--> Switch to ML-KEM-768.                                                        
-  k.py:9                                                                        
+1  Title of py.a                                              CRITICAL - 1 place
+   -> Switch to ML-KEM-768.
+   k.py:9
 
 Checked: Python, JS/TS, private keys - Not checked: dependencies, TLS, config
 
 Full report: quantum-scan-report/report.html
-Next: open quantum-scan-report/report.html
+Next: quantum-scan explain py.a
 
