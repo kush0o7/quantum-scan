@@ -200,7 +200,7 @@ def test_snippet_limits(tmp_path: Path, rules: list[Rule]) -> None:
 
 
 PEM_BODY = "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun"
-TOKEN = "sk_" + "live_51H8abcDEFghiJKLmnoPQRstu"  # noqa: S105 - fake test token
+TOKEN = "sk_" + "live_51H8abcDEFghiJKLmnoPQRstu"
 
 
 def test_secrets_never_reach_findings(tmp_path: Path, rules: list[Rule]) -> None:
