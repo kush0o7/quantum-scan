@@ -157,7 +157,8 @@ def _build_findings(
         finding = Finding(
             rule_id=rule.id,
             title=rule.title,
-            severity=rule.severity,
+            # Test and example code is listed but ranked one level lower (ADR 0007).
+            severity=rule.severity if path_kind == "source" else rule.severity.downgraded(),
             confidence=rule.confidence,
             location=loc,
             snippet=make_snippet(lines, loc.line, loc.end_line),

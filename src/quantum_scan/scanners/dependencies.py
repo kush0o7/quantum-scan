@@ -367,7 +367,9 @@ class DependencyScanner:
     def _finding(self, rule: Rule, ident: str, items: list[Dep], texts: dict[str, str]) -> Finding:
         manifest = [d for d in items if not d.is_lock]
         primary = (manifest or items)[0]
-        locks = sorted({d.file.relpath for d in items if d.is_lock and d is not primary})
+        locks = sorted(
+            {d.file.relpath for d in items if d.is_lock and d.file.relpath != primary.file.relpath}
+        )
         versions = sorted({d.version for d in items if d.version})
         direct = any(d.direct is True for d in items)
         unknown = all(d.direct is None for d in items)
