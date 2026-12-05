@@ -33,3 +33,10 @@
 
 ### 2026-12-05 — v0.1.0 released
 - PyPI quantum-scan 0.1.0 (Trusted Publishing); GitHub release v0.1.0; CI green on 3 OS x 3 Python; sample report on GitHub Pages; demo GIF in README.
+
+### 2026-12-05 — v0.2.0 released
+- PyPI quantum-scan 0.2.0 (Trusted Publishing); GitHub release v0.2.0; CI green on 3 OS x 3 Python.
+- New: dependency inventory (never scored), config scanner (8 rules), certificate scanner, trust-store handling (vendored CA bundles are info-only), grouped reports, `scripts/realworld.py`.
+- Benchmark: 52 labelled files (31 TP, 21 look-alikes), P 1.00 / R 1.00 (self-graded). 607 tests.
+- Reviewer pass: 3 blockers (non-string names in manifests, RecursionError on deep nesting, config-regex slowdown), all fixed with regression tests.
+- Real-world dataset (local only, not published): 203 public fintech repos, 14 (7%) with a quantum-vulnerable crypto use; precision not yet measured (labeling pending).
