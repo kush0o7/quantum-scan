@@ -11,19 +11,21 @@ Set Theme "Catppuccin Mocha"
 Set TypingSpeed 55ms
 Set PlaybackSpeed 1
 
-# Hidden setup: a clean prompt, and the report goes to a temp folder
+# Hidden setup: clean prompt, and a stand-in `pipx` (docs/demo-bin/pipx) that prints what a
+# real install prints. The demo never installs anything; no error may appear on screen.
 Hide
-Type "export PS1='$ ' && clear" Enter
+Type "export PS1='$ '"
+Enter
+Type "export PATH=$PWD/docs/demo-bin:$PATH"
+Enter
+Type "clear"
+Enter
 Show
 
-# The install is faked: a pre-typed line and a short pause (no real install in the demo)
 Type "pipx install quantum-scan"
 Sleep 400ms
 Enter
-Sleep 900ms
-Type "  installed package quantum-scan 0.1.0, installed using Python 3.12"
-Sleep 1s
-Enter
+Sleep 2500ms
 Type "clear"
 Enter
 

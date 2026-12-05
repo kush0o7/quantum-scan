@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stand-in for `pipx`, used only by docs/demo.tape so the demo never installs anything.
+sleep 1
+printf '  installed package quantum-scan 0.1.0, installed using Python 3.12.7\n'
+printf '  These apps are now globally available:\n'
+printf '    - quantum-scan\n'
+printf 'done! ✨ 🌟 ✨\n'
