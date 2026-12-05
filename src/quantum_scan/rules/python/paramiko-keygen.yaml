@@ -32,8 +32,8 @@ fix: |
 
       key_type = settings.SSH_KEY_TYPE   # not hard-coded RSA/ECDSA
 
-  OpenSSH 10 already uses the hybrid mlkem768x25519-sha256 key exchange by default;
-  signatures (login keys) are the part still waiting for standard support.
+  OpenSSH 10.0 (2025) made the hybrid mlkem768x25519-sha256 key exchange the default in
+  the ssh client. Login-key signatures are the part still waiting for standard support.
 references:
   - https://csrc.nist.gov/pubs/ir/8547/final
   - https://csrc.nist.gov/pubs/fips/203/final

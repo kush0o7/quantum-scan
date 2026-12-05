@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
+from quantum_scan import __version__
 from quantum_scan.models import (
     Confidence,
     CryptoInfo,
@@ -58,7 +59,7 @@ def _render(findings: list[Finding], checked: int = 13) -> str:
     buf = io.StringIO()
     console = Console(file=buf, width=80, force_terminal=False)
     render_terminal(result, console, "quantum-scan-report/report.html", plain=True)
-    return buf.getvalue()
+    return buf.getvalue().replace(__version__, "X.Y.Z")
 
 
 def _check(name: str, text: str) -> None:

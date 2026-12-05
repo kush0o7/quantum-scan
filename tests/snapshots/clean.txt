@@ -1,5 +1,5 @@
 
-quantum-scan v0.1.0.dev0
+quantum-scan vX.Y.Z
 100/100  A OK  No quantum-vulnerable crypto found
 0 findings - 13 files checked - 0.4s
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quantum-scan"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Find quantum-vulnerable cryptography (RSA, ECC, DH) in your code and get a post-quantum migration plan. Free, local, zero config."
 readme = "README.md"
 license = "Apache-2.0"
@@ -36,6 +36,10 @@ dependencies = [
 [project.optional-dependencies]
 mcp = ["mcp>=2,<3"]
 dev = ["mcp>=2,<3", "pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "jsonschema>=4.22"]
+
+[project.urls]
+Homepage = "https://github.com/kush0o7/quantum-scan"
+Issues = "https://github.com/kush0o7/quantum-scan/issues"
 
 [project.scripts]
 quantum-scan = "quantum_scan.cli:main"

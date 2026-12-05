@@ -1,5 +1,5 @@
 
-quantum-scan v0.1.0.dev0
+quantum-scan vX.Y.Z
 Post-quantum readiness: 41/100 (D)  ########------------
 5 findings in 5 files - 13 files checked - 0.4s
 * 4 high  * 1 medium  * 0 low
