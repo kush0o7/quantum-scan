@@ -1,5 +1,5 @@
 id: py.cryptography.rsa-keygen
-title: RSA key generation
+title: RSA key generation (Python)
 languages: [python]
 library: cryptography
 severity: high
@@ -23,7 +23,9 @@ why: >-
   2035. This rule cannot tell what the key protects, so treat it as long-lived
   until you know otherwise.
 fix: |
-  Switch to ML-KEM (key exchange) or ML-DSA (signatures) from cryptography 48 or newer.
+  If this key encrypts or exchanges keys, switch to ML-KEM-768; if it signs, switch to ML-DSA-65.
+
+  Both are in cryptography 48 or newer (its release notes: ML-KEM and ML-DSA with OpenSSL 3.5+).
 
   Install it:
 
@@ -49,4 +51,5 @@ references:
   - https://csrc.nist.gov/pubs/fips/203/final
   - https://csrc.nist.gov/pubs/fips/204/final
   - https://cryptography.io/en/latest/hazmat/primitives/asymmetric/mlkem/
+  - https://cryptography.io/en/latest/changelog/
 compliance: [NIST-IR-8547, PCI-DSS-4.0-12.3.3]

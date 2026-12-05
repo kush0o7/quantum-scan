@@ -30,16 +30,18 @@ why: >-
   2035. This rule cannot tell what the key protects, so treat it as long-lived
   until you know otherwise.
 fix: |
-  Switch to ML-KEM, which Node.js 24.7 or newer supports.
+  If this key encrypts or exchanges keys, switch to ML-KEM-768; if it signs, switch to ML-DSA-65.
 
-  Example:
+  Node.js supports ML-KEM from 24.7 and ML-DSA from 24.6, on builds with OpenSSL 3.5 or newer.
+
+  Example (key exchange):
 
       const crypto = require('node:crypto');
 
       const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-kem-768');
       const result = crypto.encapsulate(publicKey);
 
-  For signatures, Node.js 24.6 or newer supports ML-DSA:
+  For signatures:
 
       const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-dsa-65');
 
@@ -49,5 +51,5 @@ references:
   - https://csrc.nist.gov/pubs/ir/8547/final
   - https://csrc.nist.gov/pubs/fips/203/final
   - https://csrc.nist.gov/pubs/fips/204/final
-  - https://nodejs.org/api/crypto.html
+  - https://nodejs.org/api/crypto.html#cryptogeneratekeypairtype-options-callback
 compliance: [NIST-IR-8547, PCI-DSS-4.0-12.3.3]

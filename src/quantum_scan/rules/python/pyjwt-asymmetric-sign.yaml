@@ -1,5 +1,5 @@
 id: py.pyjwt.asymmetric-sign
-title: JWT signed with RSA, ECDSA or EdDSA
+title: JWT signing with RSA, ECDSA or EdDSA (Python)
 languages: [python]
 library: PyJWT
 severity: medium
