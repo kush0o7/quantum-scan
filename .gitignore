@@ -25,3 +25,6 @@ quantum-scan-report/
 .env
 *.env
 .claude/settings.local.json
+
+# Personal agent notes
+CLAUDE.local.md
