@@ -18,3 +18,9 @@
   ~0.6 ms to parse a 100-line Python file.
 - Name check: `quantum-scan` free on PyPI and github.com/kush0o7.
 - Waiting for approval of the v0.1 plan.
+
+### 2026-12-05 — MVP slice shipped locally
+- `quantum-scan` runs end to end: terminal summary + report.html, 3 rules, exit 0 by default.
+- Clean-wheel check: example app scanned in 1.7 s wall; 5 expected findings found, 11 look-alikes ignored.
+- Realistic 10k-file scan (5% crypto files): 0.7–1.0 s (reviewer-measured, 8 CPUs). Worst case (every file has a hit): ~9 s.
+- 514 tests, ruff + mypy strict clean.

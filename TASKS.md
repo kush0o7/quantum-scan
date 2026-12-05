@@ -4,20 +4,16 @@ Status: **v0.1 approved 2026-12-03 with 9 changes (Decisions.md) — building M1
 Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PASS + green checks → commit.
 
 ## Doing
-- [x] M1 contracts (models, Rule, CallSite, Scanner): manager, committed
-- [x] T1.1 + T1.2 rule loader + walker: reviewer PASS, security fixes verified (FIFO/symlink/alias-bomb), committed
-- [x] T1.3 Python resolver: reviewer PASS after 2 rounds (per-scope bindings, compat imports), committed
-- [x] T1.4 JS/TS resolver: reviewer PASS after 3 rounds (CallRef naming, .default interop, tsc/esbuild output, const budget), committed
-- [ ] T1.5 matcher + prefilter + parallelism + accepted risk/baseline: built (55 tests); in review + security audit (known HIGH: swap temp reader to walker.read_source)
-- [x] T2.1 / T2.2 research briefs → verified, docs/research/2026-12-pqc-library-brief.md
-- Note T1.2: `.quantum-scan-ignore` is applied as accepted risk in T1.5 (ADR 0004), not as a walker skip
+- [ ] M2: remaining rules (≈ 9 more Python, ≈ 13 more JS/TS, private-key file rule), benchmark corpus + P/R gate, blind adversarial cases
+- [ ] M3: report.md, cbom.json, results.sarif; HTML filters
+- [ ] M4: init, explain polish, fix --dry-run, UX pass
+- [ ] M5: harden, perf test, CI workflow, docs, install paths, real-world precision
 
-## Next (CEO call 2026-12-03): thin vertical slice, after T1.4 + T1.5 PASS
-- [ ] S1 3 real rules: py RSA keygen (cryptography), PyJWT RS*/ES*/PS*, node:crypto generateKeyPair rsa
-- [ ] S2 minimal `quantum-scan` CLI (T1.6 core): scan . by default, exit 0, terminal summary
-- [ ] S3 basic report.html (escaped, offline) + output-dir .gitignore
-- [ ] S4 examples/vulnerable-app (true positives + look-alikes); show terminal + report to CEO
-Then M2–M5 as planned.
+## Done (MVP slice, 2026-12-05)
+- [x] M1 engine: loader, walker, Python + JS/TS resolvers, matcher, code scanner, accepted risk, redaction (all reviewed; commits 98f1617…67279dd)
+- [x] Slice: 3 rules, scoring, terminal summary, report.html, CLI, examples/vulnerable-app (commit e977621)
+- [x] Verified from a clean wheel install: `quantum-scan` in examples/vulnerable-app → 5/5 findings, 0/11 look-alikes, 1.7 s
+- Slice security audit was interrupted by the usage limit; manager re-ran its top checks (hostile filenames, symlinked outputs, no-network, broken pipe) and fixed the one real finding (terminal escape codes in file names)
 
 ## Follow-ups (logged, not blocking: no crash, hang or secret leak)
 - JS: block scoping treated as function scope; `.then` callback params unbound; global `crypto` disabled file-wide by any binding
@@ -29,6 +25,7 @@ Then M2–M5 as planned.
 - `--no-inline-ignore` / `--no-ignore-file` for auditing third-party repos
 - Perf: reviewer saw ~18 s / 10k files with a hit in EVERY file under load; measure the realistic 10k fixture (5% hits) on an idle machine in T5.2 and optimise if > 10 s
 - ScanStats: add files_prefiltered/files_unmatched so scanned + skipped + unmatched == files_seen
+- Slice security audit not completed by an auditor: still unchecked — copy-button JS, bidi chars in HTML, CLI argument-rewriting edge cases; run in M5 full audit
 - HTML report filters (CLAUDE.md spec) → M3 T3.3
 - JS/Python: passing a const to an unknown mutating function (`tweak(O)`) still substitutes the literal (static-analysis limit; document)
 
