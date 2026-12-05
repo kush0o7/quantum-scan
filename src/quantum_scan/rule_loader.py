@@ -15,6 +15,7 @@ from typing import Any, get_args
 
 import yaml
 
+from quantum_scan.engine.matcher import dialects_for_languages, query_problem
 from quantum_scan.models import (
     Algorithm,
     Confidence,
@@ -288,6 +289,12 @@ def _check_clause(c: _Checker, where: str, raw: Any) -> MatchClause | None:
     if has_call == has_query:
         c.err(where, "must have exactly one of 'call' or 'query'", "keep one and remove the other")
     call = c.text(f"{where}.call", data["call"]) if has_call else None
+    if call is not None and "*" in call.split(".", 1)[0]:
+        c.err(
+            f"{where}.call",
+            f"has a wildcard in its first segment ({call!r})",
+            "start with a literal package name, e.g. `cryptography.x509.Builder()*.sign`",
+        )
     query = c.text(f"{where}.query", data["query"]) if has_query else None
     prefilter: tuple[str, ...] = ()
     if "prefilter" in data:
@@ -390,6 +397,15 @@ def _validate_rule(c: _Checker, data: Mapping[Any, Any], source_file: str) -> Ru
         if ("exclude_if_file_matches" in present)
         else ()
     )
+    if langs is not None and not c.errors[before:]:
+        for i, clause in enumerate(clauses):
+            problem = (
+                query_problem(clause.query, dialects_for_languages(langs))
+                if clause.query is not None
+                else None
+            )
+            if problem is not None:
+                c.err(f"match.any[{i}].query", problem, "fix the query (see docs/adr/0003)")
     if len(c.errors) > before or severity is None or confidence is None or exposure is None:
         return None
     assert title and library and langs is not None and refs is not None

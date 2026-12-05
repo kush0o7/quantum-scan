@@ -32,23 +32,30 @@ Argument constraint semantics (`ArgConstraint`):
 - `path` walks into dict values (JS options objects): e.g. position 2, path [algorithm]
   for `jwt.sign(p, k, {algorithm: 'RS256'})`.
 - Exactly one of `equals`, `one_of`, `regex`, `call` (value is a CallRef whose canonical
-  name equals/endswith this) may be given; none means "argument must be present".
+  name equals this, or ends with `.<this>` for dotted patterns) may be given; none means
+  "argument must be present".
 - List values match if ANY element satisfies the constraint.
 - Missing argument: no match, unless `if_missing: match`.
 - `Unknown` values never satisfy a value constraint (prefer a false negative to noise).
 - A `CallRef` value (a resolved constant/attribute/call such as `ALGORITHMS.RS256` or
   `ec.SECP256R1`) is compared by its LAST name segment for equals/one_of/regex
-  ("RS256", "SECP256R1"); `call:` compares its full canonical name.
+  ("RS256", "SECP256R1"); `call:` compares its canonical name exactly, plus suffix matching
+  (`ec.SECP256R1` matches `...asymmetric.ec.SECP256R1`) only when the pattern has two or
+  more segments; a bare `OAEP` never matches `evil.OAEP`.
 
 Trust boundary: rule files are code-equivalent configuration. Packaged rules are reviewed;
 extra rule dirs are trusted like any config the user chooses to run. Regexes are not
 sandboxed (keep them linear: no nested quantifiers such as `(a+)+`).
 
+`exclude_if_file_matches` regexes search the raw file text, comments included, and only its
+first 256 KB. `query` clauses must contain an `@match` capture, be at most 2 KB and may not
+use regex predicates (#match? etc.; use `args.regex`). They are validated at load time.
+
 Call patterns:
 - `call` is an exact canonical name, or a glob where `*` matches any characters
   (including dots and `()`), e.g. `cryptography.x509.CertificateBuilder()*.sign` matches
   `cryptography.x509.CertificateBuilder().subject_name().issuer_name().sign`. The first
-  segment must be literal (it is the prefilter token).
+  segment must be literal, with no `*` (it is the prefilter token); the loader rejects it.
 """
 
 from __future__ import annotations

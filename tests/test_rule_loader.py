@@ -328,3 +328,32 @@ def test_display_path_for_dot_root(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     with pytest.raises(RuleError) as info:
         load_rules([Path()])
     assert str(info.value).startswith("myrules/bad.yaml: ")
+
+
+@pytest.mark.parametrize(
+    ("clause", "needle"),
+    [
+        ({"call": "*.rsa.generate"}, "wildcard in its first segment"),
+        ({"call": "cry*.rsa"}, "wildcard in its first segment"),
+        ({"query": "(call) @other", "prefilter": ["x"]}, "no `@match` capture"),
+        ({"query": '((identifier) @match (#match? @match "a"))', "prefilter": ["x"]}, "args.regex"),
+        ({"query": "(call) @match " + "; pad" * 500, "prefilter": ["x"]}, "longer than 2048"),
+        ({"query": "((( @match", "prefilter": ["x"]}, "does not compile"),
+    ],
+)
+def test_call_glob_and_query_validation(
+    tmp_path: Path, clause: dict[str, Any], needle: str
+) -> None:
+    message = load_error(tmp_path, valid_rule(match={"any": [clause]}))
+    assert needle in message
+    assert "match.any[0]" in message
+    assert "rule.yaml" in message or ".yaml" in message
+
+
+def test_good_glob_and_query_load(tmp_path: Path) -> None:
+    clauses = [
+        {"call": "cryptography.x509.CertificateBuilder()*.sign"},
+        {"query": "(call) @match", "prefilter": ["x"]},
+    ]
+    write(tmp_path, "ok.yaml", valid_rule(match={"any": clauses}))
+    assert len(load_rules([tmp_path])) == 1

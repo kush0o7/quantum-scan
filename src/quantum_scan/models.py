@@ -130,6 +130,8 @@ class Finding:
 @dataclass(slots=True)
 class ScanStats:
     files_seen: int = 0
+    files_checked: int = 0  # files the walker kept (what users mean by "files scanned")
+    files_code: int = 0  # of files_checked, how many are Python/JavaScript/TypeScript
     files_scanned: int = 0  # passed the prefilter and were parsed/read
     files_skipped: int = 0  # binary, too large, unreadable, parse failure
     duration_seconds: float = 0.0
@@ -143,6 +145,9 @@ class ScanResult:
     stats: ScanStats
     tool_version: str
     rules_version: str
+    # Plain-English problems the user should see (rule skipped, files that crashed the
+    # parser or timed out). Never contains file contents.
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def active(self) -> list[Finding]:

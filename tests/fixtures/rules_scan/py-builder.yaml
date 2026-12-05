@@ -1,0 +1,17 @@
+id: py.t.cert-builder
+title: Certificate signing
+languages: [python]
+library: certlib
+match:
+  any:
+    - call: "certlib.CertificateBuilder()*.sign"
+severity: high
+confidence: high
+crypto: {algorithm: RSA, primitive: keygen, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+message: Quantum-breakable crypto.
+why: It can be recorded now and broken later.
+fix: |
+  Plan a move to ML-KEM-768.
+references: [https://csrc.nist.gov/pubs/ir/8547/ipd]
+compliance: [NIST-IR-8547]

@@ -1,0 +1,26 @@
+id: py.t.rsa-keygen
+title: RSA keygen
+languages: [python]
+library: example-lib
+match:
+  any:
+    - call: example.rsa.generate_private_key
+      args:
+        - {name: key_size, position: 1, regex: "^\\d+$"}
+      capture:
+        key_size: {name: key_size, position: 1}
+    - call: example.rsa.*
+      args:
+        - {name: key_size, position: 1, equals: 2048}
+exclude_if_file_matches:
+  - "(?i)ml[-_]?kem|kyber"
+severity: high
+confidence: high
+crypto: {algorithm: RSA, primitive: keygen, usage: unknown}
+quantum_exposure: harvest-now-decrypt-later
+message: Quantum-breakable crypto.
+why: It can be recorded now and broken later.
+fix: |
+  Plan a move to ML-KEM-768.
+references: [https://csrc.nist.gov/pubs/ir/8547/ipd]
+compliance: [NIST-IR-8547]
