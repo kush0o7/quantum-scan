@@ -24,3 +24,9 @@
 - Clean-wheel check: example app scanned in 1.7 s wall; 5 expected findings found, 11 look-alikes ignored.
 - Realistic 10k-file scan (5% crypto files): 0.7–1.0 s (reviewer-measured, 8 CPUs). Worst case (every file has a hit): ~9 s.
 - 514 tests, ruff + mypy strict clean.
+
+### 2026-12-05 — v0.1.0 candidate (lean mode)
+- Terminal redesign, report.html (traffic light, bank statement, PDF), 10 rules + key-file scanner, MCP server (`quantum-scan mcp`), README.
+- Benchmark: 20 hand-written cases, P 1.00 / R 1.00 (self-graded; real-world precision deferred to v0.2). 10k-file scan 1.5 s. 534 tests, ruff + mypy clean.
+- Reviewer pass: 1 blocker (hang reading hostile `.git/HEAD`), 2 majors (legacy encrypted PEM missed, MCP errors swallowed): all fixed.
+- Release checklist: bump version to 0.1.0, regenerate `docs/assets/terminal.svg`, then ask before GitHub push / PyPI.

@@ -16,6 +16,10 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 - Slice security audit was interrupted by the usage limit; manager re-ran its top checks (hostile filenames, symlinked outputs, no-network, broken pipe) and fixed the one real finding (terminal escape codes in file names)
 
 ## Follow-ups (logged, not blocking: no crash, hang or secret leak)
+- (reviewer 2026-12-05) MCP `scan` accepts any existing path (`/`, `~`) with no cap or timeout; consider a root restriction.
+- (reviewer) Key scanner: >256 KB files skipped silently; PuTTY/PGP/PKCS#12 keys not detected; README says "private keys" (PEM/OpenSSH).
+- (reviewer) Keygen fix headline is generic for `rsa-pss` (sign-only); body branches correctly.
+- (reviewer) Claims in rule fix text to re-verify at release: Node 24.6/24.7 versions, `cryptography>=48` has mlkem/mldsa (verified on 51.0.1), OpenSSH 10 default mlkem768x25519-sha256 (paramiko rule).
 - JS: block scoping treated as function scope; `.then` callback params unbound; global `crypto` disabled file-wide by any binding
 - Python: tuple-unpacking aliasing (`a, b = x, y`), `y = x` aliasing of imports
 - Matcher: CallRef `endswith` match for arg `call:` could match a look-alike local module path
