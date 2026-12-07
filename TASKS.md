@@ -113,3 +113,20 @@ Every task: engineer → reviewer (+ security-auditor where marked 🔒) → PAS
 - Wrap each scanner in `run_scan` so one scanner bug becomes a warning, not a failed scan.
 - `scripts/realworld.py` worker uses `python -I`, which ignores PYTHONPATH: needs quantum-scan installed.
 - `_line_of` in dependencies.py splits the whole file per finding (quadratic on huge manifests).
+
+## Handoff (2026-12-06, after v0.2.1)
+**Done:** v0.2.1 released: [PyPI](https://pypi.org/project/quantum-scan/0.2.1/) ·
+[GitHub release](https://github.com/kush0o7/quantum-scan/releases/tag/v0.2.1). SECURITY.md,
+CONTRIBUTING.md, issue templates, private vulnerability reporting enabled.
+
+**Next, in order:**
+1. Kush labels `~/quantum-scan-research/labeling_v2.csv` (67 rows) so real-world precision can be stated.
+2. Research report "How ready is fintech for quantum?" (aggregates only, no company table).
+3. Show HN with the report.
+4. GitHub Action + score badge.
+5. MCP registry listing.
+6. Python 3.15 install failure (`pip install quantum-scan` fails on a 3.15 venv).
+7. Java and Go rules.
+
+**Open:** hyperswitch `encryption.rs` private-key check (non-test path, no fixture hints; disclosure
+decision is Kush's); Windows walker 7-vs-6 root cause (files-seen count differs on Windows).

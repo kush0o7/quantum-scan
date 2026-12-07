@@ -40,3 +40,9 @@
 - Benchmark: 52 labelled files (31 TP, 21 look-alikes), P 1.00 / R 1.00 (self-graded). 607 tests.
 - Reviewer pass: 3 blockers (non-string names in manifests, RecursionError on deep nesting, config-regex slowdown), all fixed with regression tests.
 - Real-world dataset (local only, not published): 203 public fintech repos, 14 (7%) with a quantum-vulnerable crypto use; precision not yet measured (labeling pending).
+
+### 2026-12-06 — v0.2.1 released
+- PyPI quantum-scan 0.2.1; GitHub release v0.2.1; CI green on 3 OS x 3 Python (PR #2).
+- Fixes: dependency findings no longer "also locked in" their own lockfile; code findings in test/example paths rank one level lower (listed, not hidden).
+- Added SECURITY.md (private reporting, 0.2.x supported, 7-day response), CONTRIBUTING.md, issue templates. 612 tests, benchmark P/R 1.00 (52 files, self-graded).
+- Next: label labeling_v2.csv (67 rows), research report, Show HN. See TASKS.md handoff.
