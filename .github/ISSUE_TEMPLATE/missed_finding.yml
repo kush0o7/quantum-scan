@@ -1,0 +1,29 @@
+name: Missed finding
+description: quantum-scan did not flag RSA, elliptic-curve or Diffie-Hellman use that it should
+labels: [missed-finding]
+body:
+  - type: markdown
+    attributes:
+      value: Please redact secrets, keys, tokens and customer data before pasting anything.
+  - type: input
+    id: version
+    attributes:
+      label: quantum-scan version
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Code or config that should be flagged (redacted)
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: library
+    attributes:
+      label: Library, tool or file type
+      description: For example `pyOpenSSL`, `sshd_config`, a Java KeyPairGenerator
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
