@@ -39,3 +39,6 @@ path) and a crypto inventory; swap to ML-DSA when your JWT library ships it.
 - + Severity tracks real-world urgency; fewer "everything is high" reports.
 - − Use detection is heuristic in v0.1 (e.g. `x509.CertificateBuilder().sign()` → CA
   issuance → high); unknown use stays medium and says so.
+
+Update (v0.2.1): code findings in test and example paths are also ranked one level lower
+(still listed), matching config, certificate and key-file findings.

@@ -2,6 +2,20 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow SemVer.
 
+## [0.2.1] - 2026-12-06
+
+### Changed
+- Code findings in test and example paths now rank one level lower (still listed), like config,
+  certificate and key-file findings (ADR 0007).
+
+### Fixed
+- Dependency findings no longer say "also locked in" about their own lockfile when a package
+  appears with several versions in one lockfile.
+
+### Added
+- `SECURITY.md` (private reporting, supported versions), `CONTRIBUTING.md`, and GitHub issue
+  templates (false positive, missed finding, feature request).
+
 ## [0.2.0] - 2026-12-05
 
 "Reach": find quantum-vulnerable crypto where most of it lives, without adding noise.
